@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class WaveSystem : MonoBehaviour
@@ -8,12 +9,13 @@ public class WaveSystem : MonoBehaviour
     [SerializeField] private ScoreManager scoreManager;
 
     [Header("Wave Configuration")]
-    [SerializeField] private int startingEnemyCount = 3;
-    [SerializeField] private int enemiesAddedPerWave = 2;
-
     [SerializeField] private float minimumSpawnDelay = 4f;
     [SerializeField] private float maximumSpawnDelay = 8f;
-    [SerializeField] private float waveCooldown = 5f;
+    [SerializeField] private float waveCooldown = 10f;
+
+    private int startingEnemyCount;
+    private int enemiesAddedPerWave = 1;
+    private int maximumEnemiesPerWave = 10;
 
     private int currentWave;
     private int totalEnemies;
@@ -23,14 +25,24 @@ public class WaveSystem : MonoBehaviour
     private float waveCooldownTimer;
 
     private bool isWaitingForNextWave;
+    private bool isFirstWaveCooldown;
 
     private void Start()
     {
         minimumSpawnDelay = GameSettings.minimumSpawnDelay;
         maximumSpawnDelay = GameSettings.maximumSpawnDelay;
 
+        if (GameSettings.isHardDifficulty)
+        {
+            startingEnemyCount = 5;
+        }
+        else
+        {
+            startingEnemyCount = 3;
+        }
+
         ValidateConfiguration();
-        StartNextWave();
+        PrepareFirstWave();
     }
 
     private void Update()
@@ -89,17 +101,40 @@ public class WaveSystem : MonoBehaviour
         StartNextWave();
     }
 
-    private void StartNextWave()
+    private void PrepareFirstWave()
     {
-        currentWave++;
+        currentWave = 1;
 
-        totalEnemies =
-            startingEnemyCount +
-            (currentWave - 1) * enemiesAddedPerWave;
+        totalEnemies = startingEnemyCount;
 
         spawnedEnemies = 0;
-
         spawnTimer = 0f;
+
+        isWaitingForNextWave = true;
+        isFirstWaveCooldown = true;
+        waveCooldownTimer = waveCooldown;
+    }
+
+    private void StartNextWave()
+    {
+        if (isFirstWaveCooldown)
+        {
+            isFirstWaveCooldown = false;
+        }
+        else
+        {
+            currentWave++;
+
+            totalEnemies = startingEnemyCount +
+                (currentWave - 1) * enemiesAddedPerWave;
+
+            if (totalEnemies > maximumEnemiesPerWave)
+                totalEnemies = maximumEnemiesPerWave;
+        }
+
+        spawnedEnemies = 0;
+        spawnTimer = 0f;
+        waveCooldownTimer = 0f;
         isWaitingForNextWave = false;
     }
 
@@ -124,8 +159,8 @@ public class WaveSystem : MonoBehaviour
         if (startingEnemyCount < 1)
             startingEnemyCount = 1;
 
-        if (enemiesAddedPerWave < 0)
-            enemiesAddedPerWave = 0;
+        if (startingEnemyCount > maximumEnemiesPerWave)
+            startingEnemyCount = maximumEnemiesPerWave;
 
         if (minimumSpawnDelay < 0f)
             minimumSpawnDelay = 0f;
@@ -156,6 +191,11 @@ public class WaveSystem : MonoBehaviour
     public int GetRemainingCooldownSeconds()
     {
         return Mathf.CeilToInt(waveCooldownTimer);
+    }
+
+    public float GetWaveCooldownTimer()
+    {
+        return waveCooldownTimer;
     }
 
     public bool IsWaitingForNextWave()

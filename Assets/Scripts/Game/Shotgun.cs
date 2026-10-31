@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -23,8 +24,9 @@ public class Shotgun : MonoBehaviour
     [SerializeField] private int currentAmmo;
     [SerializeField] private int maxAmmo = 6;
 
-    [Header("Shooting")]
-    [SerializeField] private float shotCooldown = 1f;
+    [Header("Shotgun Actions")]
+    [SerializeField] private float shotLockDuration = 0.4f;
+    [SerializeField] private float rackLockDuration = 0.6f;
 
     [Header("Reloading")]
     [SerializeField] private float loweringDuration = 0.5f;
@@ -33,15 +35,28 @@ public class Shotgun : MonoBehaviour
     [SerializeField] private float raisingDuration = 0.5f;
 
     private InputAction fireAction;
+    private InputAction rackAction;
     private InputAction reloadAction;
 
     private int shotCount;
     private int errorCount;
+    private int rackRequiredErrorCount;
+    private int rackCount;
 
-    private float shotCooldownTimer;
+    private int loweringStartCount;
+    private int raisingStartCount;
+    private int loadShellCount;
+
+    private float shotLockTimer;
+    private float rackLockTimer;
     private float reloadPhaseProgress;
 
     private ReloadPhase reloadPhase;
+
+    private bool isChambered;
+    private bool hasSpentShell;
+    private bool isRacking;
+    private bool hadShellWhenRackingStarted;
 
     private bool isReloadReversing;
     private bool hasReloadRequest;
@@ -53,9 +68,11 @@ public class Shotgun : MonoBehaviour
         ValidateConfiguration();
 
         fireAction = playerInput.actions["Fire"];
+        rackAction = playerInput.actions["Rack"];
         reloadAction = playerInput.actions["Reload"];
 
         currentAmmo = maxAmmo;
+        isChambered = true;
     }
 
     private void Update()
@@ -65,16 +82,36 @@ public class Shotgun : MonoBehaviour
 
         UpdateTimers();
         HandleShootingInput();
+        HandleRackInput();
         HandleReloadInput();
         UpdateReload();
     }
 
     private void UpdateTimers()
     {
-        if (shotCooldownTimer <= 0f)
-            return;
+        if (shotLockTimer > 0f)
+        {
+            shotLockTimer -= Time.deltaTime;
 
-        shotCooldownTimer -= Time.deltaTime;
+            if (shotLockTimer < 0f)
+                shotLockTimer = 0f;
+        }
+
+        if (rackLockTimer > 0f)
+        {
+            rackLockTimer -= Time.deltaTime;
+
+            if (rackLockTimer <= 0f)
+            {
+                rackLockTimer = 0f;
+                CompleteRacking();
+            }
+        }
+    }
+
+    private bool IsActionLocked()
+    {
+        return shotLockTimer > 0f || rackLockTimer > 0f;
     }
 
     private void HandleShootingInput()
@@ -82,7 +119,7 @@ public class Shotgun : MonoBehaviour
         if (!fireAction.WasPressedThisFrame())
             return;
 
-        if (reloadPhase != ReloadPhase.None)
+        if (reloadPhase != ReloadPhase.None || IsActionLocked())
             return;
 
         if (currentAmmo <= 0)
@@ -91,10 +128,60 @@ public class Shotgun : MonoBehaviour
             return;
         }
 
-        if (shotCooldownTimer > 0f)
+        if (!isChambered)
+        {
+            rackRequiredErrorCount++;
             return;
+        }
 
         Shoot();
+    }
+
+    private void HandleRackInput()
+    {
+        if (!rackAction.WasPressedThisFrame())
+            return;
+
+        if (reloadPhase != ReloadPhase.None || IsActionLocked())
+            return;
+
+        if (currentAmmo <= 0)
+        {
+            errorCount++;
+            return;
+        }
+
+        StartRacking();
+    }
+
+    private void StartRacking()
+    {
+        isRacking = true;
+        hadShellWhenRackingStarted = isChambered || hasSpentShell;
+
+        isChambered = false;
+        rackLockTimer = rackLockDuration;
+        rackCount++;
+    }
+
+    private void CompleteRacking()
+    {
+        if (!isRacking)
+            return;
+
+        if (hadShellWhenRackingStarted)
+        {
+            currentAmmo--;
+
+            if (currentAmmo < 0)
+                currentAmmo = 0;
+        }
+
+        hasSpentShell = false;
+        isChambered = currentAmmo > 0;
+
+        isRacking = false;
+        hadShellWhenRackingStarted = false;
     }
 
     private void HandleReloadInput()
@@ -108,7 +195,7 @@ public class Shotgun : MonoBehaviour
             return;
         }
 
-        if (shotCooldownTimer > 0f)
+        if (IsActionLocked())
             return;
 
         if (reloadPhase == ReloadPhase.None)
@@ -117,7 +204,8 @@ public class Shotgun : MonoBehaviour
             return;
         }
 
-        if (reloadPhase == ReloadPhase.RotatingUp || reloadPhase == ReloadPhase.Raising)
+        if (reloadPhase == ReloadPhase.RotatingUp ||
+            reloadPhase == ReloadPhase.Raising)
         {
             hasReloadRequest = true;
             isReloadReversing = true;
@@ -130,13 +218,12 @@ public class Shotgun : MonoBehaviour
         reloadPhaseProgress = 0f;
         isReloadReversing = false;
         hasReloadRequest = false;
+
+        loweringStartCount++;
     }
 
     private void UpdateReload()
     {
-        if (reloadPhase == ReloadPhase.None)
-            return;
-
         switch (reloadPhase)
         {
             case ReloadPhase.Lowering:
@@ -181,6 +268,8 @@ public class Shotgun : MonoBehaviour
 
         reloadPhaseProgress = 0f;
         reloadPhase = ReloadPhase.Loading;
+
+        loadShellCount++;
     }
 
     private void UpdateLoading()
@@ -204,17 +293,12 @@ public class Shotgun : MonoBehaviour
             return;
         }
 
-        if (reloadAction.IsPressed())
+        if (reloadAction.IsPressed() || hasReloadRequest)
         {
             reloadPhaseProgress = 0f;
             hasReloadRequest = false;
-            return;
-        }
 
-        if (hasReloadRequest)
-        {
-            reloadPhaseProgress = 0f;
-            hasReloadRequest = false;
+            loadShellCount++;
             return;
         }
 
@@ -235,6 +319,7 @@ public class Shotgun : MonoBehaviour
             isReloadReversing = false;
             hasReloadRequest = false;
 
+            loadShellCount++;
             return;
         }
 
@@ -275,7 +360,6 @@ public class Shotgun : MonoBehaviour
             reloadPhase = ReloadPhase.RotatingUp;
             reloadPhaseProgress = 1f;
             isReloadReversing = true;
-
             return;
         }
 
@@ -302,12 +386,15 @@ public class Shotgun : MonoBehaviour
         reloadPhase = ReloadPhase.Raising;
         reloadPhaseProgress = 0f;
         isReloadReversing = false;
+
+        raisingStartCount++;
     }
 
     private void Shoot()
     {
-        currentAmmo--;
-        shotCooldownTimer = shotCooldown;
+        hasSpentShell = true;
+        isChambered = false;
+        shotLockTimer = shotLockDuration;
         shotCount++;
 
         int sectorIndex = sectorSystem.ShootCurrentSector();
@@ -323,8 +410,11 @@ public class Shotgun : MonoBehaviour
         if (maxAmmo < 1)
             maxAmmo = 1;
 
-        if (shotCooldown < 0f)
-            shotCooldown = 0f;
+        if (shotLockDuration < 0f)
+            shotLockDuration = 0f;
+
+        if (rackLockDuration < 0f)
+            rackLockDuration = 0f;
 
         if (loweringDuration <= 0f)
             loweringDuration = 0.01f;
@@ -364,6 +454,16 @@ public class Shotgun : MonoBehaviour
         return errorCount;
     }
 
+    public int GetRackRequiredErrorCount()
+    {
+        return rackRequiredErrorCount;
+    }
+
+    public int GetRackCount()
+    {
+        return rackCount;
+    }
+
     public int GetCurrentAmmo()
     {
         return currentAmmo;
@@ -372,5 +472,25 @@ public class Shotgun : MonoBehaviour
     public int GetMaxAmmo()
     {
         return maxAmmo;
+    }
+
+    public int GetLoweringStartCount()
+    {
+        return loweringStartCount;
+    }
+
+    public int GetRaisingStartCount()
+    {
+        return raisingStartCount;
+    }
+
+    public int GetLoadShellCount()
+    {
+        return loadShellCount;
+    }
+
+    public bool NeedsRacking()
+    {
+        return hasSpentShell || isRacking;
     }
 }

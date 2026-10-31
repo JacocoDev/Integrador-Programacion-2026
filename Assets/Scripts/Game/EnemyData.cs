@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 [CreateAssetMenu(
@@ -23,6 +24,7 @@ public class EnemyData : ScriptableObject
     [Header("Identity")]
     [SerializeField] private string enemyName = "Normal Zombie";
     [SerializeField] private Color enemyColor = Color.white;
+    [SerializeField] private GameObject modelPrefab;
 
     [Header("Combat")]
     [SerializeField] private int health = 1;
@@ -61,6 +63,11 @@ public class EnemyData : ScriptableObject
     public Color GetEnemyColor()
     {
         return enemyColor;
+    }
+
+    public GameObject GetModelPrefab()
+    {
+        return modelPrefab;
     }
 
     public int GetHealth()

@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class Enemy : MonoBehaviour
@@ -19,6 +20,8 @@ public class Enemy : MonoBehaviour
     private PlayerHealth playerHealth;
     private GameManager gameManager;
     private EnemyData enemyData;
+
+    private GameObject modelInstance;
 
     private EnemyState currentState;
 
@@ -50,10 +53,10 @@ public class Enemy : MonoBehaviour
         stateTimer = 0f;
         readyToBeDestroyed = false;
 
+        CreateModel();
+
         enemyAnimation.Initialize(this);
         enemyAudio.Initialize(this, enemyData);
-
-        ApplyEnemyColor();
 
         if (enemyData.HasSpawnScream())
         {
@@ -61,6 +64,26 @@ public class Enemy : MonoBehaviour
             stateTimer = enemyData.GetSpawnPreparationDuration();
             enemyAudio.PlaySpawnScream();
         }
+    }
+
+    private void CreateModel()
+    {
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            renderers[i].enabled = false;
+        }
+
+        GameObject modelPrefab = enemyData.GetModelPrefab();
+
+        modelInstance = Instantiate(
+            modelPrefab,
+            transform
+        );
+
+        modelInstance.transform.localPosition = Vector3.zero;
+        modelInstance.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
     }
 
     private void Update()
@@ -127,6 +150,11 @@ public class Enemy : MonoBehaviour
 
         float distance = direction.magnitude;
 
+        if (direction != Vector3.zero)
+        {
+            transform.rotation = Quaternion.LookRotation(direction);
+        }
+
         if (distance <= attackDistance)
             return;
 
@@ -151,16 +179,6 @@ public class Enemy : MonoBehaviour
 
         attackCooldownTimer = enemyData.GetAttackCooldown();
         currentState = EnemyState.Attacking;
-    }
-
-    private void ApplyEnemyColor()
-    {
-        Renderer[] renderers = GetComponentsInChildren<Renderer>();
-
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            renderers[i].material.color = enemyData.GetEnemyColor();
-        }
     }
 
     public bool TakeDamage()
@@ -243,5 +261,10 @@ public class Enemy : MonoBehaviour
     public int GetCurrentHealth()
     {
         return currentHealth;
+    }
+    
+    public Transform GetModelTransform()
+    {
+        return modelInstance.transform;
     }
 }

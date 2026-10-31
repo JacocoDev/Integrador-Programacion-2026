@@ -1,13 +1,11 @@
+
 using UnityEngine;
 
 public class EnemyAudio : MonoBehaviour
 {
     [Header("Audio Sources")]
     [SerializeField] private AudioSource footstepsSource;
-    [SerializeField] private AudioSource groanSource;
-    [SerializeField] private AudioSource attackSource;
-    [SerializeField] private AudioSource deathSource;
-    [SerializeField] private AudioSource specialSource;
+    [SerializeField] private AudioSource effectsSource;
 
     private Enemy enemy;
     private EnemyData enemyData;
@@ -16,6 +14,9 @@ public class EnemyAudio : MonoBehaviour
     private float groanTimer;
 
     private bool previousAttacking;
+
+    private bool isSpecialSoundPlaying;
+    private float specialSoundTimer;
 
     public void Initialize(
         Enemy targetEnemy,
@@ -38,6 +39,9 @@ public class EnemyAudio : MonoBehaviour
         );
 
         previousAttacking = enemy.IsAttacking();
+
+        isSpecialSoundPlaying = false;
+        specialSoundTimer = 0f;
     }
 
     private void Awake()
@@ -47,11 +51,21 @@ public class EnemyAudio : MonoBehaviour
 
     private void Update()
     {
+        UpdateSpecialSound();
+
         if (enemy.IsDying())
         {
             previousAttacking = enemy.IsAttacking();
             return;
         }
+
+        if (isSpecialSoundPlaying)
+        {
+            previousAttacking = enemy.IsAttacking();
+            return;
+        }
+
+        UpdateAttackSound();
 
         if (enemy.IsAttacking())
         {
@@ -61,9 +75,21 @@ public class EnemyAudio : MonoBehaviour
 
         UpdateFootsteps();
         UpdateGroans();
-        UpdateAttackSound();
 
         previousAttacking = enemy.IsAttacking();
+    }
+
+    private void UpdateSpecialSound()
+    {
+        if (!isSpecialSoundPlaying)
+            return;
+
+        specialSoundTimer -= Time.deltaTime;
+
+        if (specialSoundTimer > 0f)
+            return;
+
+        isSpecialSoundPlaying = false;
     }
 
     private void UpdateFootsteps()
@@ -98,7 +124,7 @@ public class EnemyAudio : MonoBehaviour
         if (groanTimer > 0f)
             return;
 
-        groanSource.PlayOneShot(clip);
+        effectsSource.PlayOneShot(clip);
 
         groanTimer = Random.Range(
             enemyData.GetMinimumGroanInterval(),
@@ -119,7 +145,10 @@ public class EnemyAudio : MonoBehaviour
         AudioClip clip = enemyData.GetAttackClip();
 
         if (clip != null)
-            attackSource.PlayOneShot(clip);
+        {
+            effectsSource.Stop();
+            effectsSource.PlayOneShot(clip);
+        }
     }
 
     public void PlaySpawnScream()
@@ -129,7 +158,12 @@ public class EnemyAudio : MonoBehaviour
         if (clip == null)
             return;
 
-        specialSource.PlayOneShot(clip);
+        StopNormalSounds();
+
+        effectsSource.PlayOneShot(clip);
+
+        isSpecialSoundPlaying = true;
+        specialSoundTimer = clip.length;
     }
 
     public void PlayHitStun()
@@ -139,14 +173,18 @@ public class EnemyAudio : MonoBehaviour
         if (clip == null)
             return;
 
-        specialSource.PlayOneShot(clip);
+        StopNormalSounds();
+
+        effectsSource.PlayOneShot(clip);
+
+        isSpecialSoundPlaying = true;
+        specialSoundTimer = clip.length;
     }
 
     public void StopNormalSounds()
     {
         footstepsSource.Stop();
-        groanSource.Stop();
-        attackSource.Stop();
+        effectsSource.Stop();
     }
 
     public void PlayDeathSound()
@@ -158,7 +196,7 @@ public class EnemyAudio : MonoBehaviour
         if (clip == null)
             return;
 
-        deathSource.PlayOneShot(clip);
+        effectsSource.PlayOneShot(clip);
     }
 
     private void ConfigureAudioSources()
@@ -167,20 +205,8 @@ public class EnemyAudio : MonoBehaviour
         footstepsSource.loop = false;
         footstepsSource.spatialBlend = 1f;
 
-        groanSource.playOnAwake = false;
-        groanSource.loop = false;
-        groanSource.spatialBlend = 1f;
-
-        attackSource.playOnAwake = false;
-        attackSource.loop = false;
-        attackSource.spatialBlend = 1f;
-
-        deathSource.playOnAwake = false;
-        deathSource.loop = false;
-        deathSource.spatialBlend = 1f;
-
-        specialSource.playOnAwake = false;
-        specialSource.loop = false;
-        specialSource.spatialBlend = 1f;
+        effectsSource.playOnAwake = false;
+        effectsSource.loop = false;
+        effectsSource.spatialBlend = 1f;
     }
 }

@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class ShotgunAnimation : MonoBehaviour
@@ -9,7 +10,7 @@ public class ShotgunAnimation : MonoBehaviour
     [SerializeField] private float recoilDistance = 0.25f;
     [SerializeField] private float recoilAngle = -30f;
     [SerializeField] private float recoilDuration = 0.1f;
-    [SerializeField] private float recoilReturnDuration = 0.85f;
+    [SerializeField] private float recoilTotalDuration = 0.4f;
 
     [Header("Reload Angles")]
     [SerializeField] private float reloadTiltAngle = 30f;
@@ -25,6 +26,7 @@ public class ShotgunAnimation : MonoBehaviour
 
     private int lastShotCount;
     private int lastErrorCount;
+    private int lastRackRequiredErrorCount;
 
     private float recoilTimer;
     private bool isRecoiling;
@@ -39,6 +41,16 @@ public class ShotgunAnimation : MonoBehaviour
 
         lastShotCount = shotgun.GetShotCount();
         lastErrorCount = shotgun.GetErrorCount();
+        lastRackRequiredErrorCount = shotgun.GetRackRequiredErrorCount();
+
+        if (recoilTotalDuration <= 0f)
+            recoilTotalDuration = 0.4f;
+
+        if (recoilDuration <= 0f)
+            recoilDuration = 0.1f;
+
+        if (recoilDuration >= recoilTotalDuration)
+            recoilDuration = recoilTotalDuration * 0.25f;
     }
 
     private void Update()
@@ -77,8 +89,18 @@ public class ShotgunAnimation : MonoBehaviour
     private void UpdateRecoilMovement()
     {
         float progress = recoilTimer / recoilDuration;
-        float currentZ = Mathf.Lerp(originalLocalPosition.z, originalLocalPosition.z - recoilDistance, progress);
-        float currentX = Mathf.Lerp(originalLocalRotation.x, originalLocalRotation.x + recoilAngle, progress);
+
+        float currentZ = Mathf.Lerp(
+            originalLocalPosition.z,
+            originalLocalPosition.z - recoilDistance,
+            progress
+        );
+
+        float currentX = Mathf.Lerp(
+            originalLocalRotation.x,
+            originalLocalRotation.x + recoilAngle,
+            progress
+        );
 
         SetLocalPositionZ(currentZ);
         SetLocalRotationX(currentX);
@@ -86,8 +108,9 @@ public class ShotgunAnimation : MonoBehaviour
 
     private void UpdateRecoilReturn()
     {
+        float returnDuration = recoilTotalDuration - recoilDuration;
         float returnTimer = recoilTimer - recoilDuration;
-        float progress = returnTimer / recoilReturnDuration;
+        float progress = returnTimer / returnDuration;
 
         if (progress >= 1f)
         {
@@ -95,8 +118,17 @@ public class ShotgunAnimation : MonoBehaviour
             isRecoiling = false;
         }
 
-        float currentZ = Mathf.Lerp(originalLocalPosition.z - recoilDistance, originalLocalPosition.z, progress);
-        float currentX = Mathf.Lerp(originalLocalRotation.x + recoilAngle, originalLocalRotation.x, progress);
+        float currentZ = Mathf.Lerp(
+            originalLocalPosition.z - recoilDistance,
+            originalLocalPosition.z,
+            progress
+        );
+
+        float currentX = Mathf.Lerp(
+            originalLocalRotation.x + recoilAngle,
+            originalLocalRotation.x,
+            progress
+        );
 
         SetLocalPositionZ(currentZ);
         SetLocalRotationX(currentX);
@@ -143,14 +175,22 @@ public class ShotgunAnimation : MonoBehaviour
 
     private void UpdateLowering(float progress)
     {
-        float rotationX = Mathf.Lerp(originalLocalRotation.x, originalLocalRotation.x + reloadTiltAngle, progress);
+        float rotationX = Mathf.Lerp(
+            originalLocalRotation.x,
+            originalLocalRotation.x + reloadTiltAngle,
+            progress
+        );
 
         SetLocalRotation(rotationX, originalLocalRotation.z);
     }
 
     private void UpdateRotatingDown(float progress)
     {
-        float rotationZ = Mathf.Lerp(originalLocalRotation.z, originalLocalRotation.z + reloadRotationAngle, progress);
+        float rotationZ = Mathf.Lerp(
+            originalLocalRotation.z,
+            originalLocalRotation.z + reloadRotationAngle,
+            progress
+        );
 
         SetLocalRotation(originalLocalRotation.x + reloadTiltAngle, rotationZ);
     }
@@ -165,14 +205,22 @@ public class ShotgunAnimation : MonoBehaviour
 
     private void UpdateRotatingUp(float progress)
     {
-        float rotationZ = Mathf.Lerp(originalLocalRotation.z + reloadRotationAngle, originalLocalRotation.z, progress);
+        float rotationZ = Mathf.Lerp(
+            originalLocalRotation.z + reloadRotationAngle,
+            originalLocalRotation.z,
+            progress
+        );
 
         SetLocalRotation(originalLocalRotation.x + reloadTiltAngle, rotationZ);
     }
 
     private void UpdateRaising(float progress)
     {
-        float rotationX = Mathf.Lerp(originalLocalRotation.x + reloadTiltAngle, originalLocalRotation.x, progress);
+        float rotationX = Mathf.Lerp(
+            originalLocalRotation.x + reloadTiltAngle,
+            originalLocalRotation.x,
+            progress
+        );
 
         SetLocalRotation(rotationX, originalLocalRotation.z);
     }
@@ -180,10 +228,24 @@ public class ShotgunAnimation : MonoBehaviour
     private void UpdateErrorShake()
     {
         int currentErrorCount = shotgun.GetErrorCount();
+        int currentRackRequiredErrorCount = shotgun.GetRackRequiredErrorCount();
+
+        bool hasNewError = false;
 
         if (currentErrorCount != lastErrorCount)
         {
             lastErrorCount = currentErrorCount;
+            hasNewError = true;
+        }
+
+        if (currentRackRequiredErrorCount != lastRackRequiredErrorCount)
+        {
+            lastRackRequiredErrorCount = currentRackRequiredErrorCount;
+            hasNewError = true;
+        }
+
+        if (hasNewError)
+        {
             errorShakeTimer = errorShakeDuration;
             errorShakeProgress = 0f;
         }
@@ -207,22 +269,38 @@ public class ShotgunAnimation : MonoBehaviour
 
     private void SetLocalPositionX(float x)
     {
-        transform.localPosition = new Vector3(x, transform.localPosition.y, transform.localPosition.z);
+        transform.localPosition = new Vector3(
+            x,
+            transform.localPosition.y,
+            transform.localPosition.z
+        );
     }
 
     private void SetLocalPositionZ(float z)
     {
-        transform.localPosition = new Vector3(transform.localPosition.x, transform.localPosition.y, z);
+        transform.localPosition = new Vector3(
+            transform.localPosition.x,
+            transform.localPosition.y,
+            z
+        );
     }
 
     private void SetLocalRotationX(float x)
     {
-        transform.localRotation = Quaternion.Euler(x, originalLocalRotation.y, transform.localEulerAngles.z);
+        transform.localRotation = Quaternion.Euler(
+            x,
+            originalLocalRotation.y,
+            transform.localEulerAngles.z
+        );
     }
 
     private void SetLocalRotation(float x, float z)
     {
-        transform.localRotation = Quaternion.Euler(x, originalLocalRotation.y, z);
+        transform.localRotation = Quaternion.Euler(
+            x,
+            originalLocalRotation.y,
+            z
+        );
     }
 
     private void ResetRotation()

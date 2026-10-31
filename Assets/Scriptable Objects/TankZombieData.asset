@@ -14,13 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   enemyName: Tank Zombie
   enemyColor: {r: 0.663808, g: 0.07776697, b: 0.07776697, a: 1}
+  modelPrefab: {fileID: 4933832995186945707, guid: 2d4eca2e95cb1a14894ec413592d9790, type: 3}
   health: 2
   scorePoints: 7
   hasSpawnScream: 1
   hasHitStun: 1
   easyValues:
-    movementSpeed: 1.5
-    attackCooldown: 1.5
+    movementSpeed: 0.75
+    attackCooldown: 2
     spawnPreparationDuration: 3
     hitStunDuration: 1
   hardValues:
@@ -28,13 +29,13 @@ MonoBehaviour:
     attackCooldown: 1.5
     spawnPreparationDuration: 2
     hitStunDuration: 0.5
-  footstepsClip: {fileID: 0}
-  groanClip: {fileID: 0}
-  attackClip: {fileID: 0}
-  deathClip: {fileID: 0}
-  spawnScreamClip: {fileID: 0}
-  hitStunClip: {fileID: 0}
-  minimumFootstepInterval: 0.35
-  maximumFootstepInterval: 0.55
+  footstepsClip: {fileID: 8300000, guid: 17f266045db364149b7245fbb2608d43, type: 3}
+  groanClip: {fileID: 8300000, guid: 6dbd4a8efc0832e469d7b797a0ef725b, type: 3}
+  attackClip: {fileID: 8300000, guid: 13298bbdf41e62c4bad61cce4831adc9, type: 3}
+  deathClip: {fileID: 8300000, guid: 3d3119c573fc36c47ac26e54ac8d7e3d, type: 3}
+  spawnScreamClip: {fileID: 8300000, guid: 74f7d11cdaa0726468af1c9a024b649a, type: 3}
+  hitStunClip: {fileID: 8300000, guid: 7bcf33b327864564b9b1997757c5cfff, type: 3}
+  minimumFootstepInterval: 0.5
+  maximumFootstepInterval: 1.5
   minimumGroanInterval: 3
   maximumGroanInterval: 7

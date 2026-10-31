@@ -14,13 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   enemyName: Brute Zombie
   enemyColor: {r: 0.58970845, g: 0.48412204, b: 0.20017724, a: 1}
+  modelPrefab: {fileID: 9090370880096244481, guid: 2917b4477f36fdf4d9c7d600fb895cab, type: 3}
   health: 2
   scorePoints: 3
   hasSpawnScream: 0
   hasHitStun: 1
   easyValues:
-    movementSpeed: 0.75
-    attackCooldown: 1.5
+    movementSpeed: 0.5
+    attackCooldown: 2
     spawnPreparationDuration: 0
     hitStunDuration: 1
   hardValues:
@@ -28,13 +29,13 @@ MonoBehaviour:
     attackCooldown: 1.5
     spawnPreparationDuration: 0
     hitStunDuration: 0.5
-  footstepsClip: {fileID: 0}
-  groanClip: {fileID: 0}
-  attackClip: {fileID: 0}
-  deathClip: {fileID: 0}
+  footstepsClip: {fileID: 8300000, guid: 6c3bdfbc126cc5c4dbe17bcd79fe4dcf, type: 3}
+  groanClip: {fileID: 8300000, guid: 6a682b9b6caaa004d99476ce995e0537, type: 3}
+  attackClip: {fileID: 8300000, guid: 8a485e153c004b4438711f42eacfa660, type: 3}
+  deathClip: {fileID: 8300000, guid: bf52357a8668d11428a3e4a5c36cf130, type: 3}
   spawnScreamClip: {fileID: 0}
-  hitStunClip: {fileID: 0}
-  minimumFootstepInterval: 0.35
-  maximumFootstepInterval: 0.55
+  hitStunClip: {fileID: 8300000, guid: 7bcf33b327864564b9b1997757c5cfff, type: 3}
+  minimumFootstepInterval: 0.5
+  maximumFootstepInterval: 1.5
   minimumGroanInterval: 3
   maximumGroanInterval: 7

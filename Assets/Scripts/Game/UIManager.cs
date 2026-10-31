@@ -1,3 +1,4 @@
+
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -22,8 +23,13 @@ public class UIManager : MonoBehaviour
     [SerializeField] private TMP_Text scoreSummaryText;
     [SerializeField] private GameObject leaderboardsButton;
 
+    [Header("Ammo UI")]
+    [SerializeField] private Color spentShellColor = Color.red;
+
     [Header("Score Popup")]
     [SerializeField] private float scorePopupDuration = 1.5f;
+
+    private Color originalAmmoTextColor;
 
     private float scorePopupTimer;
     private bool isShowingScorePopup;
@@ -31,6 +37,8 @@ public class UIManager : MonoBehaviour
 
     private void Awake()
     {
+        originalAmmoTextColor = ammoText.color;
+
         gameOverText.gameObject.SetActive(false);
         finalScoreText.gameObject.SetActive(false);
         scoreSummaryText.gameObject.SetActive(false);
@@ -52,6 +60,14 @@ public class UIManager : MonoBehaviour
     {
         ammoText.text =
             $"{shotgun.GetCurrentAmmo()}/{shotgun.GetMaxAmmo()} Ammo";
+
+        if (shotgun.NeedsRacking())
+        {
+            ammoText.color = spentShellColor;
+            return;
+        }
+
+        ammoText.color = originalAmmoTextColor;
     }
 
     private void UpdateHealthUI()

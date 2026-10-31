@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class WaveAudio : MonoBehaviour
@@ -9,59 +10,99 @@ public class WaveAudio : MonoBehaviour
     [SerializeField] private AudioSource audioSource;
 
     [Header("Audio Clips")]
-    [SerializeField] private AudioClip roundStartClip;
-    [SerializeField] private AudioClip roundEndClip;
+    [SerializeField] private AudioClip waveStartClip;
+    [SerializeField] private AudioClip waveEndClip;
 
-    private int previousWave;
     private bool previousWaitingForNextWave;
+    private bool waveStartSoundPlayed;
+    private bool hasStartedFirstWave;
 
     private void Awake()
     {
-        previousWave = waveSystem.GetCurrentWave();
-        previousWaitingForNextWave = waveSystem.IsWaitingForNextWave();
+        previousWaitingForNextWave =
+            waveSystem.IsWaitingForNextWave();
 
         audioSource.playOnAwake = false;
         audioSource.loop = false;
         audioSource.spatialBlend = 0f;
+
+        waveStartSoundPlayed = false;
+        hasStartedFirstWave = false;
     }
 
     private void Update()
     {
-        UpdateRoundSounds();
+        UpdateWaveSounds();
 
-        previousWave = waveSystem.GetCurrentWave();
-        previousWaitingForNextWave = waveSystem.IsWaitingForNextWave();
+        previousWaitingForNextWave =
+            waveSystem.IsWaitingForNextWave();
     }
 
-    private void UpdateRoundSounds()
+    private void UpdateWaveSounds()
     {
+        bool currentWaitingForNextWave =
+            waveSystem.IsWaitingForNextWave();
+
         int currentWave = waveSystem.GetCurrentWave();
-        bool currentWaitingForNextWave = waveSystem.IsWaitingForNextWave();
 
         if (currentWaitingForNextWave && !previousWaitingForNextWave)
         {
-            PlayRoundEndSound();
+            if (hasStartedFirstWave)
+            {
+                PlayWaveEndSound();
+            }
+
+            waveStartSoundPlayed = false;
         }
 
-        if (currentWave != previousWave)
+        if (!currentWaitingForNextWave && previousWaitingForNextWave)
         {
-            PlayRoundStartSound();
+            hasStartedFirstWave = true;
+            waveStartSoundPlayed = false;
+        }
+
+        if (currentWaitingForNextWave)
+        {
+            TryPlayWaveStartSound();
+        }
+
+        if (currentWave > 1)
+        {
+            hasStartedFirstWave = true;
         }
     }
 
-    private void PlayRoundStartSound()
+    private void TryPlayWaveStartSound()
     {
-        if (roundStartClip == null)
+        if (waveStartSoundPlayed)
             return;
 
-        audioSource.PlayOneShot(roundStartClip);
+        if (waveStartClip == null)
+            return;
+
+        float remainingCooldown =
+            waveSystem.GetWaveCooldownTimer();
+
+        if (remainingCooldown > waveStartClip.length)
+            return;
+
+        PlayWaveStartSound();
     }
 
-    private void PlayRoundEndSound()
+    private void PlayWaveStartSound()
     {
-        if (roundEndClip == null)
+        if (waveStartClip == null)
             return;
 
-        audioSource.PlayOneShot(roundEndClip);
+        audioSource.PlayOneShot(waveStartClip);
+        waveStartSoundPlayed = true;
+    }
+
+    private void PlayWaveEndSound()
+    {
+        if (waveEndClip == null)
+            return;
+
+        audioSource.PlayOneShot(waveEndClip);
     }
 }

@@ -14,13 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   enemyName: Normal Zombie
   enemyColor: {r: 0.22507057, g: 0.6473415, b: 0.2821619, a: 1}
+  modelPrefab: {fileID: 5500872004170005144, guid: 4ca74f8b860c2e143a3a35d29d40adec, type: 3}
   health: 1
   scorePoints: 1
   hasSpawnScream: 0
   hasHitStun: 0
   easyValues:
-    movementSpeed: 0.75
-    attackCooldown: 1.5
+    movementSpeed: 0.5
+    attackCooldown: 2
     spawnPreparationDuration: 0
     hitStunDuration: 0
   hardValues:
@@ -28,13 +29,13 @@ MonoBehaviour:
     attackCooldown: 1.5
     spawnPreparationDuration: 0
     hitStunDuration: 0
-  footstepsClip: {fileID: 8300000, guid: cf2f5e1b1f68fd245bb6dca281914d18, type: 3}
-  groanClip: {fileID: 8300000, guid: 3a5b0317976fd2647a93cc58e3b42d8c, type: 3}
-  attackClip: {fileID: 8300000, guid: 1a74f861ff0f758499dc426d8573839f, type: 3}
-  deathClip: {fileID: 8300000, guid: 733b6b015c4d5ba4592f8d0106a1e18d, type: 3}
+  footstepsClip: {fileID: 8300000, guid: c4da25d51271ee3469a841861fc4c31d, type: 3}
+  groanClip: {fileID: 8300000, guid: a4d583770111ac341ab2e25de139878a, type: 3}
+  attackClip: {fileID: 8300000, guid: 083ffb990b8b2654ea0e63c23f660caf, type: 3}
+  deathClip: {fileID: 8300000, guid: 53262402fd64abc4c8b50fb0bf20cb17, type: 3}
   spawnScreamClip: {fileID: 0}
   hitStunClip: {fileID: 0}
-  minimumFootstepInterval: 0.35
-  maximumFootstepInterval: 0.55
+  minimumFootstepInterval: 0.5
+  maximumFootstepInterval: 1.5
   minimumGroanInterval: 3
   maximumGroanInterval: 7

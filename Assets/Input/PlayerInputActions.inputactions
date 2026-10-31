@@ -25,6 +25,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Rack",
+                    "type": "Button",
+                    "id": "01dd816c-ca21-44d3-9852-a0c419634979",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Reload",
                     "type": "Button",
                     "id": "2d810313-f117-4553-958c-35f631d17aab",
@@ -59,6 +68,17 @@
                 },
                 {
                     "name": "",
+                    "id": "db8edfbc-d183-491b-9ae1-82da0df0d43f",
+                    "path": "<Mouse>/rightButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Rack",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "229f7c4b-d2a5-4c34-b03d-f7e67d4b669d",
                     "path": "<Keyboard>/#(R)",
                     "interactions": "",
@@ -70,8 +90,8 @@
                 },
                 {
                     "name": "",
-                    "id": "dc580fed-c845-4f23-b003-c33574130679",
-                    "path": "<Mouse>/rightButton",
+                    "id": "16b3e451-5d96-4b45-958d-0e8bbedb71b4",
+                    "path": "<Keyboard>/space",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
