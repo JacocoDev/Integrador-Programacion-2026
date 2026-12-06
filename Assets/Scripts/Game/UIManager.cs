@@ -1,7 +1,7 @@
 
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using Unity.VectorGraphics;
 
 public class UIManager : MonoBehaviour
 {
@@ -9,159 +9,134 @@ public class UIManager : MonoBehaviour
     [SerializeField] private PlayerHealth playerHealth;
     [SerializeField] private Shotgun shotgun;
     [SerializeField] private WaveSystem waveSystem;
-    [SerializeField] private GameManager gameManager;
     [SerializeField] private ScoreManager scoreManager;
 
     [Header("UI")]
-    [SerializeField] private TMP_Text ammoText;
-    [SerializeField] private TMP_Text healthText;
+    [SerializeField] private Transform healthContainer;
+    [SerializeField] private Transform ammoContainer;
     [SerializeField] private TMP_Text waveText;
     [SerializeField] private TMP_Text scoreText;
-    [SerializeField] private TMP_Text scorePopupText;
-    [SerializeField] private TMP_Text gameOverText;
-    [SerializeField] private TMP_Text finalScoreText;
-    [SerializeField] private TMP_Text scoreSummaryText;
-    [SerializeField] private GameObject leaderboardsButton;
+    [SerializeField] private TMP_Text scoreNotificationText;
+
+    [Header("Health UI")]
+    [SerializeField] private SVGImage heartPrefab;
 
     [Header("Ammo UI")]
-    [SerializeField] private Color spentShellColor = Color.red;
+    [SerializeField] private SVGImage shellPrefab;
+    [SerializeField] private Sprite normalShellSprite;
+    [SerializeField] private Sprite spentShellSprite;
 
-    [Header("Score Popup")]
-    [SerializeField] private float scorePopupDuration = 1.5f;
+    [Header("Score Notification")]
+    [SerializeField] private float scoreNotificationDuration = 1.5f;
 
-    private Color originalAmmoTextColor;
+    private SVGImage[] hearts;
+    private SVGImage[] shells;
 
-    private float scorePopupTimer;
-    private bool isShowingScorePopup;
-    private bool hasShownGameOverUI;
+    private float scoreNotificationTimer;
+    private bool isShowingScoreNotification;
 
     private void Awake()
     {
-        originalAmmoTextColor = ammoText.color;
+        scoreNotificationText.gameObject.SetActive(false);
+    }
 
-        gameOverText.gameObject.SetActive(false);
-        finalScoreText.gameObject.SetActive(false);
-        scoreSummaryText.gameObject.SetActive(false);
-        scorePopupText.gameObject.SetActive(false);
-        leaderboardsButton.SetActive(false);
+    private void Start()
+    {
+        CreateHealthIcons();
+        CreateAmmoIcons();
     }
 
     private void Update()
     {
-        UpdateAmmoUI();
         UpdateHealthUI();
+        UpdateAmmoUI();
         UpdateWaveUI();
         UpdateScoreUI();
-        UpdateScorePopupUI();
-        UpdateGameOverUI();
+        UpdateScoreNotificationUI();
     }
 
-    private void UpdateAmmoUI()
+    private void CreateHealthIcons()
     {
-        ammoText.text =
-            $"{shotgun.GetCurrentAmmo()}/{shotgun.GetMaxAmmo()} Ammo";
+        hearts = new SVGImage[playerHealth.maxHealth];
 
-        if (shotgun.NeedsRacking())
+        for (int i = 0; i < hearts.Length; i++)
         {
-            ammoText.color = spentShellColor;
-            return;
+            hearts[i] = Instantiate(heartPrefab, healthContainer);
         }
+    }
 
-        ammoText.color = originalAmmoTextColor;
+    private void CreateAmmoIcons()
+    {
+        shells = new SVGImage[shotgun.maxAmmo];
+
+        for (int i = 0; i < shells.Length; i++)
+        {
+            shells[i] = Instantiate(shellPrefab, ammoContainer);
+            shells[i].sprite = normalShellSprite;
+        }
     }
 
     private void UpdateHealthUI()
     {
-        healthText.text =
-            $"{playerHealth.GetCurrentHealth()} HP";
+        for (int i = 0; i < hearts.Length; i++)
+        {
+            hearts[i].gameObject.SetActive(i < playerHealth.currentHealth);
+        }
+    }
+
+    private void UpdateAmmoUI()
+    {
+        for (int i = 0; i < shells.Length; i++)
+        {
+            shells[i].gameObject.SetActive(i < shotgun.currentAmmo);
+            shells[i].sprite = normalShellSprite;
+        }
+
+        if (shotgun.hasFiredShell && shotgun.currentAmmo > 0)
+        {
+            int spentShellIndex = shotgun.currentAmmo - 1;
+            shells[spentShellIndex].sprite = spentShellSprite;
+        }
     }
 
     private void UpdateWaveUI()
     {
-        if (waveSystem.IsWaitingForNextWave())
+        if (waveSystem.isWaitingForNextWave)
         {
-            int remainingSeconds =
-                waveSystem.GetRemainingCooldownSeconds();
-
-            waveText.text =
-                $"Wave Completed!\nNext Wave in {remainingSeconds} s";
-
+            int remainingSeconds = Mathf.CeilToInt(waveSystem.waveCooldownTimer);
+            waveText.text = $"Wave Completed!\nNext Wave in {remainingSeconds} s";
             return;
         }
 
-        int wave = waveSystem.GetCurrentWave();
-        int killedEnemies = waveSystem.GetKilledEnemies();
-        int totalEnemies = waveSystem.GetTotalEnemies();
-
-        waveText.text =
-            $"Wave {wave}\n(Enemies {killedEnemies}/{totalEnemies})";
+        waveText.text = $"Wave {waveSystem.currentWave}\n(Enemies {waveSystem.killedEnemies}/{waveSystem.totalEnemies})";
     }
 
     private void UpdateScoreUI()
     {
-        scoreText.text =
-            $"Score: {scoreManager.GetCurrentScore()}";
+        scoreText.text = $"Score: {scoreManager.currentScore}";
     }
 
-    private void UpdateScorePopupUI()
+    private void UpdateScoreNotificationUI()
     {
-        if (isShowingScorePopup)
+        if (isShowingScoreNotification)
         {
-            scorePopupTimer -= Time.deltaTime;
+            scoreNotificationTimer -= Time.deltaTime;
 
-            if (scorePopupTimer <= 0f)
+            if (scoreNotificationTimer <= 0f)
             {
-                isShowingScorePopup = false;
-                scorePopupText.gameObject.SetActive(false);
+                isShowingScoreNotification = false;
+                scoreNotificationText.gameObject.SetActive(false);
+                scoreManager.scoreNotification = "";
             }
 
             return;
         }
 
-        if (!scoreManager.HasScoreNotification())
-            return;
+        if (scoreManager.scoreNotification == "") return;
 
-        scorePopupText.text =
-            scoreManager.GetNextScoreNotification();
-
-        scorePopupText.gameObject.SetActive(true);
-
-        scorePopupTimer = scorePopupDuration;
-        isShowingScorePopup = true;
-    }
-
-    private void UpdateGameOverUI()
-    {
-        if (gameManager.IsGameActive())
-            return;
-
-        if (hasShownGameOverUI)
-            return;
-
-        hasShownGameOverUI = true;
-
-        gameOverText.gameObject.SetActive(true);
-        finalScoreText.gameObject.SetActive(true);
-        scoreSummaryText.gameObject.SetActive(true);
-        leaderboardsButton.SetActive(true);
-
-        finalScoreText.text =
-            $"Final Score: {scoreManager.GetFinalScore()}";
-
-        scoreSummaryText.text =
-            scoreManager.GetScoreSummary();
-    }
-
-    public void OpenLeaderboards()
-    {
-        LeaderboardManager.SetPendingResult(
-            scoreManager.GetFinalScore(),
-            GameSettings.isHardDifficulty,
-            GameSettings.sectorCount,
-            scoreManager.GetGameStartDate()
-        );
-
-        Time.timeScale = 1f;
-        SceneManager.LoadScene("Leaderboards");
+        scoreNotificationText.text = scoreManager.scoreNotification;
+        scoreNotificationText.gameObject.SetActive(true);
+        scoreNotificationTimer = scoreNotificationDuration;
+        isShowingScoreNotification = true;
     }
 }

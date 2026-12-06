@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -25,38 +24,19 @@ public class EnemySystem : MonoBehaviour
 
     public void SpawnEnemy(int wave)
     {
-        EnemyData enemyData =
-            enemySpawnSystem.GetEnemyDataForWave(wave);
+        EnemyData enemyData = enemySpawnSystem.GetEnemyDataForWave(wave);
 
-        if (enemyData == null)
-            return;
+        if (enemyData == null) return;
 
-        int sectorCount = sectorSystem.GetSectorCount();
-        int sectorIndex = Random.Range(0, sectorCount);
+        int sectorIndex = Random.Range(0, sectorSystem.sectorCount);
+        float angle = sectorIndex * (360f / sectorSystem.sectorCount) * Mathf.Deg2Rad;
 
-        float sectorAngle = 360f / sectorCount;
-        float sectorCenterAngle = sectorIndex * sectorAngle;
+        Vector3 spawnPosition = new(Mathf.Sin(angle) * spawnDistance, 0f, Mathf.Cos(angle) * spawnDistance);
+        Transform sector = sectorSystem.sectorTransforms[sectorIndex];
 
-        Vector3 spawnPosition =
-            GetSpawnPosition(sectorCenterAngle);
+        Enemy enemy = Instantiate(enemyPrefab, spawnPosition, Quaternion.identity, sector);
 
-        Transform sector =
-            sectorSystem.GetSectorTransform(sectorIndex);
-
-        Enemy enemy = Instantiate(
-            enemyPrefab,
-            spawnPosition,
-            Quaternion.identity,
-            sector
-        );
-
-        enemy.Initialize(
-            player,
-            playerHealth,
-            gameManager,
-            enemyData
-        );
-
+        enemy.Initialize(player, playerHealth, gameManager, enemyData);
         enemies.Add(enemy);
     }
 
@@ -64,23 +44,11 @@ public class EnemySystem : MonoBehaviour
     {
         Enemy enemy = GetEnemyInSector(sectorIndex);
 
-        if (enemy == null)
-            return;
+        if (enemy == null) return;
+        if (enemy.currentState == Enemy.EnemyState.Dying) return;
+        if (!enemy.TakeDamage()) return;
 
-        if (enemy.IsDying())
-            return;
-
-        bool died = enemy.TakeDamage();
-
-        if (!died)
-            return;
-
-        EnemyData enemyData = enemy.GetEnemyData();
-
-        scoreManager.AddEnemyPoints(
-            enemyData.GetEnemyName(),
-            enemyData.GetScorePoints()
-        );
+        scoreManager.AddEnemyPoints(enemy.enemyData.enemyName, enemy.enemyData.scorePoints);
     }
 
     private void UpdateDeadEnemies()
@@ -89,56 +57,32 @@ public class EnemySystem : MonoBehaviour
         {
             Enemy enemy = enemies[i];
 
-            if (enemy == null)
+            if (enemy == null || enemy.readyToBeDestroyed)
             {
                 enemies.RemoveAt(i);
-                continue;
+
+                if (enemy != null) Destroy(enemy.gameObject);
             }
-
-            if (!enemy.IsReadyToBeDestroyed())
-                continue;
-
-            enemies.RemoveAt(i);
-            Destroy(enemy.gameObject);
         }
-    }
-
-    private Vector3 GetSpawnPosition(float angle)
-    {
-        float radians = angle * Mathf.Deg2Rad;
-
-        float x = Mathf.Sin(radians) * spawnDistance;
-        float z = Mathf.Cos(radians) * spawnDistance;
-
-        return new Vector3(x, 0f, z);
     }
 
     private Enemy GetEnemyInSector(int sectorIndex)
     {
-        Transform sector =
-            sectorSystem.GetSectorTransform(sectorIndex);
+        Transform sector = sectorSystem.sectorTransforms[sectorIndex];
 
         for (int i = 0; i < enemies.Count; i++)
         {
             Enemy enemy = enemies[i];
 
-            if (enemy == null)
-                continue;
-
-            if (enemy.transform.parent == sector)
-                return enemy;
+            if (enemy != null && enemy.transform.parent == sector) return enemy;
         }
 
         return null;
     }
 
-    public int GetAliveEnemyCount()
+    public int GetRemainingEnemyCount()
     {
-        for (int i = enemies.Count - 1; i >= 0; i--)
-        {
-            if (enemies[i] == null)
-                enemies.RemoveAt(i);
-        }
+        enemies.RemoveAll(enemy => enemy == null);
 
         return enemies.Count;
     }

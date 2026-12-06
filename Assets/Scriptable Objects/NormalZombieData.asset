@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e4b00614f507c24fb0e25fa359a99dd, type: 3}
   m_Name: NormalZombieData
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: Normal Zombie
-  enemyColor: {r: 0.22507057, g: 0.6473415, b: 0.2821619, a: 1}
+  enemyName: Normal
   modelPrefab: {fileID: 5500872004170005144, guid: 4ca74f8b860c2e143a3a35d29d40adec, type: 3}
   health: 1
   scorePoints: 1

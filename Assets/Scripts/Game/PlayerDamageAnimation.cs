@@ -13,57 +13,42 @@ public class PlayerDamageAnimation : MonoBehaviour
 
     private Vector3 originalLocalPosition;
 
-    private int lastHealth;
-
+    private int previousHealth;
     private float shakeTimer;
-    private float shakeProgress;
 
     private void Awake()
     {
         originalLocalPosition = cameraTransform.localPosition;
-        lastHealth = playerHealth.GetCurrentHealth();
+        previousHealth = playerHealth.currentHealth;
     }
 
     private void Update()
     {
-        UpdateHealthChange();
+        int currentHealth = playerHealth.currentHealth;
 
-        if (shakeTimer <= 0f)
-            return;
-
-        UpdateShake();
-    }
-
-    private void UpdateHealthChange()
-    {
-        int currentHealth = playerHealth.GetCurrentHealth();
-
-        if (currentHealth < lastHealth)
+        if (currentHealth < previousHealth)
         {
             shakeTimer = shakeDuration;
-            shakeProgress = 0f;
         }
 
-        lastHealth = currentHealth;
-    }
+        previousHealth = currentHealth;
 
-    private void UpdateShake()
-    {
+        if (shakeTimer <= 0f) return;
+        
         shakeTimer -= Time.deltaTime;
-        shakeProgress += Time.deltaTime * shakeSpeed;
 
-        float shakeOffset = Mathf.Sin(shakeProgress) * shakeDistance;
+        float elapsedTime = shakeDuration - shakeTimer;
+        float shakeOffset = Mathf.Sin(elapsedTime * shakeSpeed) * shakeDistance;
 
-        cameraTransform.localPosition = new Vector3(
-            originalLocalPosition.x + shakeOffset,
-            originalLocalPosition.y,
-            originalLocalPosition.z
-        );
+        Vector3 newLocalPosition = originalLocalPosition;
+        newLocalPosition.x += shakeOffset;
 
-        if (shakeTimer > 0f)
-            return;
+        cameraTransform.localPosition = newLocalPosition;
 
-        shakeTimer = 0f;
-        cameraTransform.localPosition = originalLocalPosition;
+        if (shakeTimer <= 0f)
+        {
+            shakeTimer = 0f;
+            cameraTransform.localPosition = originalLocalPosition;
+        }
     }
 }

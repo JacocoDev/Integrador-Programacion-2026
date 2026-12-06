@@ -2,179 +2,65 @@ using UnityEngine;
 
 public static class Settings
 {
-    private static string sensitivityKey = "Sensitivity";
+    private static float defaultSensitivity = 5f;
 
-    private static string masterVolumeKey = "MasterVolume";
-    private static string playerVolumeKey = "PlayerVolume";
-    private static string shotgunVolumeKey = "ShotgunVolume";
-    private static string zombiesVolumeKey = "ZombiesVolume";
-    private static string wavesVolumeKey = "WavesVolume";
-    private static string uiVolumeKey = "UIVolume";
-    private static string ambientVolumeKey = "AmbientVolume";
+    private static float defaultMasterVolume = 10f;
+    private static float defaultPlayerVolume = 10f;
+    private static float defaultShotgunVolume = 10f;
+    private static float defaultZombiesVolume = 10f;
+    private static float defaultWavesVolume = 10f;
+    private static float defaultUIVolume = 10f;
+    private static float defaultAmbientVolume = 10f;
 
-    private static int defaultSensitivity = 5;
-
-    private static int defaultMasterVolume = 10;
-    private static int defaultPlayerVolume = 10;
-    private static int defaultShotgunVolume = 10;
-    private static int defaultZombiesVolume = 10;
-    private static int defaultWavesVolume = 10;
-    private static int defaultUIVolume = 10;
-    private static int defaultAmbientVolume = 10;
-
-    public static int GetSensitivity()
+    public static float GetFloat(string key)
     {
-        return PlayerPrefs.GetInt(
-            sensitivityKey,
-            defaultSensitivity
-        );
+        switch (key)
+        {
+            case "Sensitivity":
+                return PlayerPrefs.GetFloat("Sensitivity", defaultSensitivity);
+
+            case "MasterVolume":
+                return PlayerPrefs.GetFloat("MasterVolume", defaultMasterVolume);
+
+            case "PlayerVolume":
+                return PlayerPrefs.GetFloat("PlayerVolume", defaultPlayerVolume);
+
+            case "ShotgunVolume":
+                return PlayerPrefs.GetFloat("ShotgunVolume", defaultShotgunVolume);
+
+            case "ZombiesVolume":
+                return PlayerPrefs.GetFloat("ZombiesVolume", defaultZombiesVolume);
+
+            case "WavesVolume":
+                return PlayerPrefs.GetFloat("WavesVolume", defaultWavesVolume);
+
+            case "UIVolume":
+                return PlayerPrefs.GetFloat("UIVolume", defaultUIVolume);
+
+            case "AmbientVolume":
+                return PlayerPrefs.GetFloat("AmbientVolume", defaultAmbientVolume);
+        }
+
+        return 0f;
     }
 
-    public static int GetMasterVolume()
+    public static void SetFloat(string key, float value)
     {
-        return PlayerPrefs.GetInt(
-            masterVolumeKey,
-            defaultMasterVolume
-        );
-    }
-
-    public static int GetPlayerVolume()
-    {
-        return PlayerPrefs.GetInt(
-            playerVolumeKey,
-            defaultPlayerVolume
-        );
-    }
-
-    public static int GetShotgunVolume()
-    {
-        return PlayerPrefs.GetInt(
-            shotgunVolumeKey,
-            defaultShotgunVolume
-        );
-    }
-
-    public static int GetZombiesVolume()
-    {
-        return PlayerPrefs.GetInt(
-            zombiesVolumeKey,
-            defaultZombiesVolume
-        );
-    }
-
-    public static int GetWavesVolume()
-    {
-        return PlayerPrefs.GetInt(
-            wavesVolumeKey,
-            defaultWavesVolume
-        );
-    }
-
-    public static int GetUIVolume()
-    {
-        return PlayerPrefs.GetInt(
-            uiVolumeKey,
-            defaultUIVolume
-        );
-    }
-
-    public static int GetAmbientVolume()
-    {
-        return PlayerPrefs.GetInt(
-            ambientVolumeKey,
-            defaultAmbientVolume
-        );
-    }
-
-    public static void SetSensitivity(int value)
-    {
-        PlayerPrefs.SetInt(sensitivityKey, value);
-        PlayerPrefs.Save();
-    }
-
-    public static void SetMasterVolume(int value)
-    {
-        PlayerPrefs.SetInt(masterVolumeKey, value);
-        PlayerPrefs.Save();
-    }
-
-    public static void SetPlayerVolume(int value)
-    {
-        PlayerPrefs.SetInt(playerVolumeKey, value);
-        PlayerPrefs.Save();
-    }
-
-    public static void SetShotgunVolume(int value)
-    {
-        PlayerPrefs.SetInt(shotgunVolumeKey, value);
-        PlayerPrefs.Save();
-    }
-
-    public static void SetZombiesVolume(int value)
-    {
-        PlayerPrefs.SetInt(zombiesVolumeKey, value);
-        PlayerPrefs.Save();
-    }
-
-    public static void SetWavesVolume(int value)
-    {
-        PlayerPrefs.SetInt(wavesVolumeKey, value);
-        PlayerPrefs.Save();
-    }
-
-    public static void SetUIVolume(int value)
-    {
-        PlayerPrefs.SetInt(uiVolumeKey, value);
-        PlayerPrefs.Save();
-    }
-
-    public static void SetAmbientVolume(int value)
-    {
-        PlayerPrefs.SetInt(ambientVolumeKey, value);
+        PlayerPrefs.SetFloat(key, value);
         PlayerPrefs.Save();
     }
 
     public static void ResetSettings()
     {
-        PlayerPrefs.SetInt(
-            sensitivityKey,
-            defaultSensitivity
-        );
+        PlayerPrefs.SetFloat("Sensitivity", defaultSensitivity);
 
-        PlayerPrefs.SetInt(
-            masterVolumeKey,
-            defaultMasterVolume
-        );
-
-        PlayerPrefs.SetInt(
-            playerVolumeKey,
-            defaultPlayerVolume
-        );
-
-        PlayerPrefs.SetInt(
-            shotgunVolumeKey,
-            defaultShotgunVolume
-        );
-
-        PlayerPrefs.SetInt(
-            zombiesVolumeKey,
-            defaultZombiesVolume
-        );
-
-        PlayerPrefs.SetInt(
-            wavesVolumeKey,
-            defaultWavesVolume
-        );
-
-        PlayerPrefs.SetInt(
-            uiVolumeKey,
-            defaultUIVolume
-        );
-
-        PlayerPrefs.SetInt(
-            ambientVolumeKey,
-            defaultAmbientVolume
-        );
+        PlayerPrefs.SetFloat("MasterVolume", defaultMasterVolume);
+        PlayerPrefs.SetFloat("PlayerVolume", defaultPlayerVolume);
+        PlayerPrefs.SetFloat("ShotgunVolume", defaultShotgunVolume);
+        PlayerPrefs.SetFloat("ZombiesVolume", defaultZombiesVolume);
+        PlayerPrefs.SetFloat("WavesVolume", defaultWavesVolume);
+        PlayerPrefs.SetFloat("UIVolume", defaultUIVolume);
+        PlayerPrefs.SetFloat("AmbientVolume", defaultAmbientVolume);
 
         PlayerPrefs.Save();
     }

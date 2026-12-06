@@ -232,7 +232,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 10}
+  m_AnchoredPosition: {x: 0, y: 5}
   m_SizeDelta: {x: 20, y: 5}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!23 &338548789
@@ -260,7 +260,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 3324282167918038969, guid: aa151add2b1a2ac4cbbbe4ad575aa250, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -306,8 +306,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Return
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: aa151add2b1a2ac4cbbbe4ad575aa250, type: 2}
+  m_sharedMaterial: {fileID: 3324282167918038969, guid: aa151add2b1a2ac4cbbbe4ad575aa250, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -438,8 +438,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Credits
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: aa151add2b1a2ac4cbbbe4ad575aa250, type: 2}
+  m_sharedMaterial: {fileID: 3324282167918038969, guid: aa151add2b1a2ac4cbbbe4ad575aa250, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -551,7 +551,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 25}
-  m_SizeDelta: {x: 1500, y: 50}
+  m_SizeDelta: {x: 1750, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &511581817
 MonoBehaviour:
@@ -573,14 +573,31 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Director- JacocoDev\n\nProgramaci\xF3n - JacocoDev & ChatGPT\n\nEfectos
-    de Sonido - JacocoDev & Pixabay\n\nControl F\xEDsico (Arduino) - JacocoDev\n\n----------------------------------------------------------------------------------\n\nProyecto
-    desarrollado para la Feria de Ciencias 2026.\n\nJuego de supervivencia en primera
-    persona donde la orientaci\xF3n y detecci\xF3n de enemigos dependen del sonido
-    espacial."
+  m_text: 'Director - JacocoDev
+
+
+    Programacion - JacocoDev and ChatGPT
+
+
+    Efectos
+    de Sonido - JacocoDev and Pixabay
+
+
+    Modelos 3D - JacocoDev, AI3DGen and Makerworld
+
+
+    Control
+    Fisico (Arduino) - JacocoDev
+
+
+    ----------------------------------------------------------------------------------
+
+
+    Proyecto
+    desarrollado para la Feria de Ciencias 2026.'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: aa151add2b1a2ac4cbbbe4ad575aa250, type: 2}
+  m_sharedMaterial: {fileID: 3324282167918038969, guid: aa151add2b1a2ac4cbbbe4ad575aa250, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -911,7 +928,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f59e6c2ba16eae2489b47cef20ad3ff6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SceneTransitionTarget
-  rotationTarget: {fileID: 1329492821}
+  sceneCamera: {fileID: 1329492820}
   behavioursToDisableDuringTransition: []
 --- !u!1 &1419343151
 GameObject:
@@ -964,20 +981,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fa95a026d0d79614d8ec69a6587c827f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuOption
-  optionName: 
-  texts:
-  - {fileID: 338548790}
-  optionGroup: 0
-  panelRigidbody: {fileID: 1419343154}
-  panelCollider: {fileID: 2135966602}
   actionType: 0
   sceneName: MainMenu
+  gameSettingsGroup: 0
   sectorCount: 0
   hardDifficulty: 0
   rotateCamera: 1
-  cameraTargetY: 90
+  cameraTarget: {x: 0, y: 90, z: 0}
+  cameraRotationDuration: 0.5
+  text: {fileID: 338548790}
   selectedColor: {r: 1, g: 0, b: 0, a: 1}
   unavailableColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  panelRigidbody: {fileID: 1419343154}
+  panelCollider: {fileID: 2135966602}
+  confirmed: 0
+  available: 1
 --- !u!54 &1419343154
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1018,7 +1036,7 @@ GameObject:
   - component: {fileID: 1669702349}
   - component: {fileID: 1669702348}
   m_Layer: 0
-  m_Name: Credits Menu Manager
+  m_Name: Menu Controllers
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1113,7 +1131,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 175, y: 25, z: 200}
+  m_LocalScale: {x: 225, y: 25, z: 200}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1419343152}

@@ -1,276 +1,268 @@
 
-using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class SceneTransitionManager : MonoBehaviour
 {
-    public static SceneTransitionManager Instance { get; private set; }
-
-    [Header("Camera Transition")]
-    [SerializeField] private float cameraRotationDuration = 0.8f;
-
-    private ForestEnvironmentPersistence environment;
-    private float currentAngle;
-    private bool isTransitioning;
-
-    public bool IsTransitioning
+    private enum TransitionState
     {
-        get { return isTransitioning; }
+        None,
+        RotatingCurrentCamera,
+        WaitingForSceneLoad,
+        ActivatingLoadedScene,
+        RotatingNextCamera,
+        RotatingQuitCamera
     }
+
+    [Header("References")]
+    public EnvironmentPersistence environmentPersistence;
+
+    [HideInInspector] public bool isTransitioning;
+
+    private TransitionState transitionState;
+
+    private Scene previousScene;
+    private SceneTransitionTarget currentSceneTarget;
+    private SceneTransitionTarget nextSceneTarget;
+
+    private AsyncOperation sceneLoadOperation;
+    private string nextSceneName;
+
+    private Vector3 cameraRotationOffset;
+    private Vector3 firstRotationTargetEuler;
+
+    private Quaternion firstRotationTarget;
+
+    private Transform cameraTransform;
+    private Quaternion startRotation;
+    private Quaternion targetRotation;
+
+    private float cameraRotationDuration;
+    private float rotationTimer;
+
+[SerializeField] private CursorManager cursorManager;
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
+        SceneTransitionTarget currentTarget = FindSceneTransitionTarget(SceneManager.GetActiveScene());
 
-        Instance = this;
-        DontDestroyOnLoad(gameObject);
-
-        environment = GetComponent<ForestEnvironmentPersistence>();
-        currentAngle = 0f;
+        cursorManager.SetSceneReferences(currentTarget.sceneCamera);
     }
 
-    private void OnDestroy()
+    private void Update()
     {
-        if (Instance == this)
+        switch (transitionState)
         {
-            Instance = null;
+            case TransitionState.RotatingCurrentCamera:
+                if (!UpdateCameraRotation()) return;
+
+                transitionState = TransitionState.WaitingForSceneLoad;
+                break;
+
+            case TransitionState.WaitingForSceneLoad:
+                if (sceneLoadOperation.progress < 0.9f) return;
+
+                sceneLoadOperation.allowSceneActivation = true;
+                transitionState = TransitionState.ActivatingLoadedScene;
+                break;
+
+            case TransitionState.ActivatingLoadedScene:
+                if (!sceneLoadOperation.isDone) return;
+
+                ActivateLoadedScene();
+                break;
+
+            case TransitionState.RotatingNextCamera:
+                if (!UpdateCameraRotation()) return;
+
+                nextSceneTarget.SetTransitionActive(false);
+                transitionState = TransitionState.None;
+                isTransitioning = false;
+                break;
+
+            case TransitionState.RotatingQuitCamera:
+                if (!UpdateCameraRotation()) return;
+
+                currentSceneTarget.SetTransitionActive(false);
+                transitionState = TransitionState.None;
+                Application.Quit();
+                break;
         }
     }
 
-    public void HandleOption(MenuOption option)
+    public void HandleMenuOption(MenuOption option)
     {
-        if (isTransitioning)
-        {
-            return;
-        }
+        if (isTransitioning) return;
 
-        float rotationDelta = 0f;
-
-        if (option.RotateCamera)
-        {
-            rotationDelta = option.CameraTargetY;
-        }
-
-        if (option.SelectedAction == MenuOption.ActionType.LoadScene)
-        {
-            isTransitioning = true;
-
-            StartCoroutine(
-                TransitionToScene(option.SceneName, rotationDelta)
-            );
-
-            return;
-        }
-
-        if (option.SelectedAction == MenuOption.ActionType.QuitGame)
-        {
-            isTransitioning = true;
-            StartCoroutine(QuitGame(rotationDelta));
-        }
+        BeginTransition(
+            option.sceneName,
+            option.rotateCamera,
+            option.cameraTarget,
+            option.cameraRotationDuration
+        );
     }
 
-    private IEnumerator TransitionToScene(
+    public void HandleSceneTransition(
         string sceneName,
-        float rotationDelta)
+        bool rotateCamera,
+        Vector3 cameraTarget,
+        float rotationDuration
+    )
     {
-        Scene previousScene = SceneManager.GetActiveScene();
+        if (isTransitioning) return;
 
-        SceneTransitionTarget currentTarget =
-            FindTransitionTarget(previousScene);
-
-        // Sincronizar el ángulo con la orientación real de la cámara.
-        currentAngle = currentTarget.RotationTarget.localEulerAngles.y;
-
-        float startAngle = currentAngle;
-        float firstTargetAngle = startAngle + rotationDelta;
-
-        AsyncOperation operation = SceneManager.LoadSceneAsync(
+        BeginTransition(
             sceneName,
-            LoadSceneMode.Additive
+            rotateCamera,
+            cameraTarget,
+            rotationDuration
         );
+    }
 
-        operation.allowSceneActivation = false;
+    private void BeginTransition(
+        string sceneName,
+        bool rotateCamera,
+        Vector3 cameraTarget,
+        float rotationDuration
+    )
+    {
+        cameraRotationOffset = Vector3.zero;
 
-        float elapsedTime = 0f;
-
-        while (elapsedTime < cameraRotationDuration)
+        if (rotateCamera)
         {
-            elapsedTime += Time.deltaTime;
-
-            float progress = 1f;
-
-            if (cameraRotationDuration > 0f)
-            {
-                progress = Mathf.Clamp01(
-                    elapsedTime / cameraRotationDuration
-                );
-            }
-
-            float angle = Mathf.Lerp(
-                startAngle,
-                firstTargetAngle,
-                progress
-            );
-
-            SetTargetAngle(
-                currentTarget.RotationTarget,
-                angle
-            );
-
-            yield return null;
+            cameraRotationOffset = cameraTarget;
         }
 
-        SetTargetAngle(
-            currentTarget.RotationTarget,
-            firstTargetAngle
-        );
+        cameraRotationDuration = rotationDuration;
 
-        while (operation.progress < 0.9f)
+        isTransitioning = true;
+
+        if (string.IsNullOrEmpty(sceneName))
         {
-            yield return null;
+            QuitGame();
+            return;
         }
 
-        operation.allowSceneActivation = true;
+        StartSceneTransition(sceneName);
+    }
 
-        while (!operation.isDone)
-        {
-            yield return null;
-        }
+    private void StartSceneTransition(string sceneName)
+    {
+        nextSceneName = sceneName;
 
-        Scene nextScene = SceneManager.GetSceneByName(sceneName);
+        previousScene = SceneManager.GetActiveScene();
+        currentSceneTarget = FindSceneTransitionTarget(previousScene);
 
-        SceneTransitionTarget nextTarget =
-            FindTransitionTarget(nextScene);
+        Vector3 currentEulerAngles = currentSceneTarget.sceneCamera.transform.localEulerAngles;
 
-        nextTarget.SetTransitionActive(true);
+        firstRotationTargetEuler = currentEulerAngles + cameraRotationOffset;
+        firstRotationTarget = Quaternion.Euler(firstRotationTargetEuler);
 
-        SetTargetAngle(
-            nextTarget.RotationTarget,
-            firstTargetAngle
+        sceneLoadOperation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
+        sceneLoadOperation.allowSceneActivation = false;
+
+        BeginCameraRotation(
+            currentSceneTarget.sceneCamera.transform,
+            firstRotationTarget
         );
 
-        currentTarget.TransitionCamera.enabled = false;
-        nextTarget.TransitionCamera.enabled = true;
+        transitionState = TransitionState.RotatingCurrentCamera;
+    }
+
+    private void ActivateLoadedScene()
+    {
+        Scene nextScene = SceneManager.GetSceneByName(nextSceneName);
+        nextSceneTarget = FindSceneTransitionTarget(nextScene);
+
+        Transform nextCameraTransform = nextSceneTarget.sceneCamera.transform;
+
+        nextCameraTransform.localRotation = firstRotationTarget;
+
+        nextSceneTarget.SetTransitionActive(true);
+
+        currentSceneTarget.sceneCamera.enabled = false;
+        nextSceneTarget.sceneCamera.enabled = true;
 
         SceneManager.SetActiveScene(nextScene);
 
-        environment.ApplyLightingSettings();
+        Time.timeScale = 1f;
+
+        cursorManager.SetSceneReferences(nextSceneTarget.sceneCamera);
+
+        environmentPersistence.ApplyLightingSettings();
 
         SceneManager.UnloadSceneAsync(previousScene);
 
-        float secondStartAngle = firstTargetAngle;
-        float finalTargetAngle = firstTargetAngle + rotationDelta;
+        Vector3 nextCameraTargetEuler = firstRotationTargetEuler + cameraRotationOffset;
 
-        elapsedTime = 0f;
-
-        while (elapsedTime < cameraRotationDuration)
-        {
-            elapsedTime += Time.deltaTime;
-
-            float progress = 1f;
-
-            if (cameraRotationDuration > 0f)
-            {
-                progress = Mathf.Clamp01(
-                    elapsedTime / cameraRotationDuration
-                );
-            }
-
-            float angle = Mathf.Lerp(
-                secondStartAngle,
-                finalTargetAngle,
-                progress
-            );
-
-            SetTargetAngle(
-                nextTarget.RotationTarget,
-                angle
-            );
-
-            yield return null;
-        }
-
-        SetTargetAngle(
-            nextTarget.RotationTarget,
-            finalTargetAngle
+        BeginCameraRotation(
+            nextCameraTransform,
+            Quaternion.Euler(nextCameraTargetEuler)
         );
 
-        currentAngle = finalTargetAngle;
-
-        nextTarget.SetTransitionActive(false);
-
-        isTransitioning = false;
+        transitionState = TransitionState.RotatingNextCamera;
     }
 
-    private IEnumerator QuitGame(float rotationDelta)
+    private void QuitGame()
     {
-        if (rotationDelta != 0f)
+        if (cameraRotationOffset == Vector3.zero)
         {
-            SceneTransitionTarget currentTarget =
-                FindTransitionTarget(SceneManager.GetActiveScene());
-
-            currentAngle =
-                currentTarget.RotationTarget.localEulerAngles.y;
-
-            currentTarget.SetTransitionActive(true);
-
-            float startAngle = currentAngle;
-            float finalTargetAngle = startAngle + rotationDelta;
-            float elapsedTime = 0f;
-
-            while (elapsedTime < cameraRotationDuration)
-            {
-                elapsedTime += Time.deltaTime;
-
-                float progress = 1f;
-
-                if (cameraRotationDuration > 0f)
-                {
-                    progress = Mathf.Clamp01(
-                        elapsedTime / cameraRotationDuration
-                    );
-                }
-
-                float angle = Mathf.Lerp(
-                    startAngle,
-                    finalTargetAngle,
-                    progress
-                );
-
-                SetTargetAngle(
-                    currentTarget.RotationTarget,
-                    angle
-                );
-
-                yield return null;
-            }
-
-            SetTargetAngle(
-                currentTarget.RotationTarget,
-                finalTargetAngle
-            );
-
-            currentAngle = finalTargetAngle;
-
-            currentTarget.SetTransitionActive(false);
+            Application.Quit();
+            return;
         }
 
-        Application.Quit();
+        currentSceneTarget = FindSceneTransitionTarget(SceneManager.GetActiveScene());
+
+        currentSceneTarget.SetTransitionActive(true);
+
+        Vector3 currentEulerAngles = currentSceneTarget.sceneCamera.transform.localEulerAngles;
+
+        firstRotationTargetEuler = currentEulerAngles + cameraRotationOffset;
+        firstRotationTarget = Quaternion.Euler(firstRotationTargetEuler);
+
+        BeginCameraRotation(
+            currentSceneTarget.sceneCamera.transform,
+            firstRotationTarget
+        );
+
+        transitionState = TransitionState.RotatingQuitCamera;
     }
 
-    private SceneTransitionTarget FindTransitionTarget(Scene scene)
+    private void BeginCameraRotation(Transform target, Quaternion rotation)
+    {
+        cameraTransform = target;
+        startRotation = target.localRotation;
+        targetRotation = rotation;
+        rotationTimer = 0f;
+    }
+
+    private bool UpdateCameraRotation()
+    {
+        rotationTimer += Time.unscaledDeltaTime;
+
+        float progress = 1f;
+
+        if (cameraRotationDuration > 0f)
+        {
+            progress = Mathf.Clamp01(rotationTimer / cameraRotationDuration);
+        }
+
+        cameraTransform.localRotation = Quaternion.Slerp(
+            startRotation,
+            targetRotation,
+            progress
+        );
+
+        return progress >= 1f;
+    }
+
+    private SceneTransitionTarget FindSceneTransitionTarget(Scene scene)
     {
         GameObject[] rootObjects = scene.GetRootGameObjects();
 
         for (int i = 0; i < rootObjects.Length; i++)
         {
-            SceneTransitionTarget target =
-                rootObjects[i].GetComponentInChildren<SceneTransitionTarget>(true);
+            SceneTransitionTarget target = rootObjects[i].GetComponentInChildren<SceneTransitionTarget>(true);
 
             if (target != null)
             {
@@ -279,12 +271,5 @@ public class SceneTransitionManager : MonoBehaviour
         }
 
         return null;
-    }
-
-    private void SetTargetAngle(Transform target, float angle)
-    {
-        Vector3 eulerAngles = target.localEulerAngles;
-        eulerAngles.y = angle;
-        target.localEulerAngles = eulerAngles;
     }
 }

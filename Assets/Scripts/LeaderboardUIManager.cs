@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class LeaderboardUIManager : MonoBehaviour
@@ -40,8 +39,6 @@ public class LeaderboardUIManager : MonoBehaviour
     private void Awake()
     {
         registrationPanel.SetActive(false);
-
-        searchInput.onValueChanged.AddListener(OnSearchValueChanged);
     }
 
     private void Start()
@@ -52,62 +49,62 @@ public class LeaderboardUIManager : MonoBehaviour
 
     private void UpdateRegistrationPanel()
     {
-        if (!leaderboardManager.HasPendingResult())
-        {
-            registrationPanel.SetActive(false);
-            return;
-        }
+        if (!LeaderboardManager.hasPendingResult) return;
 
         registrationPanel.SetActive(true);
+        registrationScoreText.text = $"Final Score: {LeaderboardManager.pendingScore}";
 
-        registrationScoreText.text = $"Final Score: {leaderboardManager.GetPendingScore()}";
-
-        if (leaderboardManager.GetPendingDifficulty())
+        if (LeaderboardManager.pendingIsHardDifficulty)
+        {
             registrationDifficultyText.text = "Difficulty: Hard";
+        }
         else
+        {
             registrationDifficultyText.text = "Difficulty: Easy";
+        }
 
-        registrationDirectionsText.text = $"Directions: {leaderboardManager.GetPendingSectorCount()}";
+        registrationDirectionsText.text = $"Directions: {LeaderboardManager.pendingSectorCount}";
     }
 
     private void UpdateLeaderboardsUI()
     {
+        List<LeaderboardEntry> entries = leaderboardManager.GetEntries(searchInput.text);
+
         ClearLeaderboard(fourDirectionsContent);
         ClearLeaderboard(sixDirectionsContent);
         ClearLeaderboard(eightDirectionsContent);
 
-        CreateLeaderboard(fourDirectionsContent, fourDirectionsEntryCountText, 4);
-        CreateLeaderboard(sixDirectionsContent, sixDirectionsEntryCountText, 6);
-        CreateLeaderboard(eightDirectionsContent, eightDirectionsEntryCountText, 8);
+        CreateLeaderboard(fourDirectionsContent, fourDirectionsEntryCountText, entries, 4);
+        CreateLeaderboard(sixDirectionsContent, sixDirectionsEntryCountText, entries, 6);
+        CreateLeaderboard(eightDirectionsContent, eightDirectionsEntryCountText, entries, 8);
 
-        ResetScrollbars();
+        fourDirectionsScrollbar.value = 1f;
+        sixDirectionsScrollbar.value = 1f;
+        eightDirectionsScrollbar.value = 1f;
     }
 
-    private void CreateLeaderboard(Transform content, TMP_Text entryCountText, int sectorCount)
+    private void CreateLeaderboard(Transform content, TMP_Text entryCountText, List<LeaderboardEntry> entries, int sectorCount)
     {
-        string searchText = searchInput.text;
-
-        List<LeaderboardEntry> entries = leaderboardManager.GetEntries(sectorCount, searchText);
-
-        if (searchText == "")
-        {
-            int totalEntries = leaderboardManager.GetTotalEntryCount(sectorCount);
-            entryCountText.text = $"{totalEntries} Entries";
-        }
-        else
-        {
-            int resultCount = leaderboardManager.GetSearchResultCount(sectorCount, searchText);
-            entryCountText.text = $"{resultCount} Results";
-        }
+        int entryCount = 0;
 
         for (int i = 0; i < entries.Count; i++)
         {
             LeaderboardEntry entry = entries[i];
-            int position = leaderboardManager.GetEntryPosition(entry, sectorCount);
 
-            LeaderboardRow row = Instantiate(leaderboardRowPrefab, content);
-            row.SetData(entry, position);
+            if (entry.sectorCount != sectorCount) continue;
+
+            entryCount++;
+
+            Instantiate(leaderboardRowPrefab, content).SetData(entry, leaderboardManager.GetEntryPosition(entry, sectorCount));
         }
+
+        if (searchInput.text == "")
+        {
+            entryCountText.text = $"{entryCount} Entries";
+            return;
+        }
+
+        entryCountText.text = $"{entryCount} Results";
     }
 
     private void ClearLeaderboard(Transform content)
@@ -118,14 +115,7 @@ public class LeaderboardUIManager : MonoBehaviour
         }
     }
 
-    private void ResetScrollbars()
-    {
-        fourDirectionsScrollbar.value = 1f;
-        sixDirectionsScrollbar.value = 1f;
-        eightDirectionsScrollbar.value = 1f;
-    }
-
-    private void OnSearchValueChanged(string searchText)
+    public void OnSearchValueChanged(string searchText)
     {
         UpdateLeaderboardsUI();
     }
@@ -134,11 +124,9 @@ public class LeaderboardUIManager : MonoBehaviour
     {
         string playerName = nameInput.text.Trim();
 
-        if (playerName == "")
-            return;
+        if (playerName == "") return;
 
         leaderboardManager.AddEntry(playerName);
-
         nameInput.text = "";
         registrationPanel.SetActive(false);
 
@@ -148,10 +136,5 @@ public class LeaderboardUIManager : MonoBehaviour
     public void SkipScore()
     {
         registrationPanel.SetActive(false);
-    }
-
-    public void ReturnToMainMenu()
-    {
-        SceneManager.LoadScene("MainMenu");
     }
 }

@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class WaveAudio : MonoBehaviour
@@ -15,94 +14,42 @@ public class WaveAudio : MonoBehaviour
 
     private bool previousWaitingForNextWave;
     private bool waveStartSoundPlayed;
-    private bool hasStartedFirstWave;
 
     private void Awake()
     {
-        previousWaitingForNextWave =
-            waveSystem.IsWaitingForNextWave();
-
-        audioSource.playOnAwake = false;
-        audioSource.loop = false;
-        audioSource.spatialBlend = 0f;
-
-        waveStartSoundPlayed = false;
-        hasStartedFirstWave = false;
+        previousWaitingForNextWave = waveSystem.isWaitingForNextWave;
     }
 
     private void Update()
     {
         UpdateWaveSounds();
-
-        previousWaitingForNextWave =
-            waveSystem.IsWaitingForNextWave();
+        previousWaitingForNextWave = waveSystem.isWaitingForNextWave;
     }
 
     private void UpdateWaveSounds()
     {
-        bool currentWaitingForNextWave =
-            waveSystem.IsWaitingForNextWave();
-
-        int currentWave = waveSystem.GetCurrentWave();
-
-        if (currentWaitingForNextWave && !previousWaitingForNextWave)
+        if (waveSystem.isWaitingForNextWave && !previousWaitingForNextWave)
         {
-            if (hasStartedFirstWave)
+            if (waveSystem.currentWave > 1)
             {
-                PlayWaveEndSound();
+                audioSource.PlayOneShot(waveEndClip);
             }
 
             waveStartSoundPlayed = false;
         }
 
-        if (!currentWaitingForNextWave && previousWaitingForNextWave)
-        {
-            hasStartedFirstWave = true;
-            waveStartSoundPlayed = false;
-        }
-
-        if (currentWaitingForNextWave)
+        if (waveSystem.isWaitingForNextWave)
         {
             TryPlayWaveStartSound();
-        }
-
-        if (currentWave > 1)
-        {
-            hasStartedFirstWave = true;
         }
     }
 
     private void TryPlayWaveStartSound()
     {
-        if (waveStartSoundPlayed)
-            return;
-
-        if (waveStartClip == null)
-            return;
-
-        float remainingCooldown =
-            waveSystem.GetWaveCooldownTimer();
-
-        if (remainingCooldown > waveStartClip.length)
-            return;
-
-        PlayWaveStartSound();
-    }
-
-    private void PlayWaveStartSound()
-    {
-        if (waveStartClip == null)
-            return;
+        if (waveStartSoundPlayed) return;
+        if (waveSystem.waveCooldownTimer > waveStartClip.length) return;
 
         audioSource.PlayOneShot(waveStartClip);
         waveStartSoundPlayed = true;
-    }
-
-    private void PlayWaveEndSound()
-    {
-        if (waveEndClip == null)
-            return;
-
-        audioSource.PlayOneShot(waveEndClip);
     }
 }

@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class PlayerHealth : MonoBehaviour
@@ -6,35 +7,29 @@ public class PlayerHealth : MonoBehaviour
     [SerializeField] private GameManager gameManager;
 
     [Header("Health")]
-    [SerializeField] private int currentHealth;
-    [SerializeField] private int maxHealth = 3;
+    [HideInInspector] public int maxHealth;
+    public int currentHealth;
 
     private void Awake()
     {
         maxHealth = GameSettings.playerHealth;
-
-        if (maxHealth < 1)
-            maxHealth = 1;
-
         currentHealth = maxHealth;
     }
 
     public void TakeDamage()
     {
-        if (!gameManager.IsGameActive())
-            return;
+        if (gameManager.isGameActive == false) return;
 
         currentHealth--;
 
         if (currentHealth < 0)
+        {
             currentHealth = 0;
+        }
 
-        if (currentHealth <= 0)
+        if (currentHealth == 0)
+        {
             gameManager.GameOver();
-    }
-
-    public int GetCurrentHealth()
-    {
-        return currentHealth;
+        }
     }
 }

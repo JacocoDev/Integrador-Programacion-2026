@@ -1,31 +1,26 @@
 using UnityEngine;
 using UnityEngine.Audio;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using TMPro;
+using System.Collections.Generic;
+
+[System.Serializable]
+public class VolumeSetting
+{
+    public string parameterName;
+    public string displayName;
+    public TMP_Text text;
+    public Slider slider;
+}
 
 public class SettingsMenuManager : MonoBehaviour
 {
     [Header("Sensitivity")]
     [SerializeField] private Slider sensitivitySlider;
-    [SerializeField] private TMPro.TMP_Text sensitivityText;
+    [SerializeField] private TMP_Text sensitivityText;
 
-    [Header("Volume Sliders")]
-    [SerializeField] private Slider masterVolumeSlider;
-    [SerializeField] private Slider playerVolumeSlider;
-    [SerializeField] private Slider shotgunVolumeSlider;
-    [SerializeField] private Slider zombiesVolumeSlider;
-    [SerializeField] private Slider wavesVolumeSlider;
-    [SerializeField] private Slider uiVolumeSlider;
-    [SerializeField] private Slider ambientVolumeSlider;
-
-    [Header("Volume Text")]
-    [SerializeField] private TMPro.TMP_Text masterVolumeText;
-    [SerializeField] private TMPro.TMP_Text playerVolumeText;
-    [SerializeField] private TMPro.TMP_Text shotgunVolumeText;
-    [SerializeField] private TMPro.TMP_Text zombiesVolumeText;
-    [SerializeField] private TMPro.TMP_Text wavesVolumeText;
-    [SerializeField] private TMPro.TMP_Text uiVolumeText;
-    [SerializeField] private TMPro.TMP_Text ambientVolumeText;
+    [Header("Volume Settings")]
+    [SerializeField] private List<VolumeSetting> volumeSettings = new();
 
     [Header("Audio")]
     [SerializeField] private AudioMixer audioMixer;
@@ -42,13 +37,10 @@ public class SettingsMenuManager : MonoBehaviour
     {
         ConfigureSlider(sensitivitySlider);
 
-        ConfigureSlider(masterVolumeSlider);
-        ConfigureSlider(playerVolumeSlider);
-        ConfigureSlider(shotgunVolumeSlider);
-        ConfigureSlider(zombiesVolumeSlider);
-        ConfigureSlider(wavesVolumeSlider);
-        ConfigureSlider(uiVolumeSlider);
-        ConfigureSlider(ambientVolumeSlider);
+        for (int i = 0; i < volumeSettings.Count; i++)
+        {
+            ConfigureSlider(volumeSettings[i].slider);
+        }
     }
 
     private void ConfigureSlider(Slider slider)
@@ -62,148 +54,115 @@ public class SettingsMenuManager : MonoBehaviour
     {
         isLoadingSettings = true;
 
-        int sensitivity = Settings.GetSensitivity();
-
-        int masterVolume = Settings.GetMasterVolume();
-        int playerVolume = Settings.GetPlayerVolume();
-        int shotgunVolume = Settings.GetShotgunVolume();
-        int zombiesVolume = Settings.GetZombiesVolume();
-        int wavesVolume = Settings.GetWavesVolume();
-        int uiVolume = Settings.GetUIVolume();
-        int ambientVolume = Settings.GetAmbientVolume();
-
+        float sensitivity = Settings.GetFloat("Sensitivity");
         sensitivitySlider.value = sensitivity;
 
-        masterVolumeSlider.value = masterVolume;
-        playerVolumeSlider.value = playerVolume;
-        shotgunVolumeSlider.value = shotgunVolume;
-        zombiesVolumeSlider.value = zombiesVolume;
-        wavesVolumeSlider.value = wavesVolume;
-        uiVolumeSlider.value = uiVolume;
-        ambientVolumeSlider.value = ambientVolume;
+        UpdateSensitivityUI(sensitivity);
+
+        for (int i = 0; i < volumeSettings.Count; i++)
+        {
+            VolumeSetting setting = volumeSettings[i];
+            float volume = Settings.GetFloat(setting.parameterName);
+
+            setting.slider.value = volume;
+
+            ApplyVolume(setting.parameterName, volume);
+            UpdateVolumeUI(setting, volume);
+        }
 
         isLoadingSettings = false;
-
-        ApplyMasterVolume(masterVolume);
-        ApplyPlayerVolume(playerVolume);
-        ApplyShotgunVolume(shotgunVolume);
-        ApplyZombiesVolume(zombiesVolume);
-        ApplyWavesVolume(wavesVolume);
-        ApplyUIVolume(uiVolume);
-        ApplyAmbientVolume(ambientVolume);
-
-        UpdateSensitivityText(sensitivity);
-
-        UpdateMasterVolumeText(masterVolume);
-        UpdatePlayerVolumeText(playerVolume);
-        UpdateShotgunVolumeText(shotgunVolume);
-        UpdateZombiesVolumeText(zombiesVolume);
-        UpdateWavesVolumeText(wavesVolume);
-        UpdateUIVolumeText(uiVolume);
-        UpdateAmbientVolumeText(ambientVolume);
     }
 
     public void OnSensitivityChanged(float value)
     {
-        if (isLoadingSettings)
-            return;
+        if (isLoadingSettings) return;
 
-        int sensitivity = Mathf.RoundToInt(value);
-
-        Settings.SetSensitivity(sensitivity);
-
-        UpdateSensitivityText(sensitivity);
+        Settings.SetFloat("Sensitivity", value);
+        UpdateSensitivityUI(value);
     }
 
     public void OnMasterVolumeChanged(float value)
     {
-        if (isLoadingSettings)
-            return;
-
-        int volume = Mathf.RoundToInt(value);
-
-        Settings.SetMasterVolume(volume);
-
-        ApplyMasterVolume(volume);
-        UpdateMasterVolumeText(volume);
+        OnVolumeChanged(value, "MasterVolume");
     }
 
     public void OnPlayerVolumeChanged(float value)
     {
-        if (isLoadingSettings)
-            return;
-
-        int volume = Mathf.RoundToInt(value);
-
-        Settings.SetPlayerVolume(volume);
-
-        ApplyPlayerVolume(volume);
-        UpdatePlayerVolumeText(volume);
+        OnVolumeChanged(value, "PlayerVolume");
     }
 
     public void OnShotgunVolumeChanged(float value)
     {
-        if (isLoadingSettings)
-            return;
-
-        int volume = Mathf.RoundToInt(value);
-
-        Settings.SetShotgunVolume(volume);
-
-        ApplyShotgunVolume(volume);
-        UpdateShotgunVolumeText(volume);
+        OnVolumeChanged(value, "ShotgunVolume");
     }
 
     public void OnZombiesVolumeChanged(float value)
     {
-        if (isLoadingSettings)
-            return;
-
-        int volume = Mathf.RoundToInt(value);
-
-        Settings.SetZombiesVolume(volume);
-
-        ApplyZombiesVolume(volume);
-        UpdateZombiesVolumeText(volume);
+        OnVolumeChanged(value, "ZombiesVolume");
     }
 
     public void OnWavesVolumeChanged(float value)
     {
-        if (isLoadingSettings)
-            return;
-
-        int volume = Mathf.RoundToInt(value);
-
-        Settings.SetWavesVolume(volume);
-
-        ApplyWavesVolume(volume);
-        UpdateWavesVolumeText(volume);
+        OnVolumeChanged(value, "WavesVolume");
     }
 
     public void OnUIVolumeChanged(float value)
     {
-        if (isLoadingSettings)
-            return;
-
-        int volume = Mathf.RoundToInt(value);
-
-        Settings.SetUIVolume(volume);
-
-        ApplyUIVolume(volume);
-        UpdateUIVolumeText(volume);
+        OnVolumeChanged(value, "UIVolume");
     }
 
     public void OnAmbientVolumeChanged(float value)
     {
-        if (isLoadingSettings)
+        OnVolumeChanged(value, "AmbientVolume");
+    }
+
+    private void OnVolumeChanged(float value, string parameterName)
+    {
+        if (isLoadingSettings) return;
+
+        VolumeSetting setting = GetVolumeSetting(parameterName);
+
+        Settings.SetFloat(parameterName, value);
+
+        ApplyVolume(parameterName, value);
+        UpdateVolumeUI(setting, value);
+    }
+
+    private VolumeSetting GetVolumeSetting(string parameterName)
+    {
+        for (int i = 0; i < volumeSettings.Count; i++)
+        {
+            if (volumeSettings[i].parameterName == parameterName)
+            {
+                return volumeSettings[i];
+            }
+        }
+
+        return null;
+    }
+
+    private void ApplyVolume(string parameterName, float value)
+    {
+        if (value <= 0f)
+        {
+            audioMixer.SetFloat(parameterName, -80f);
             return;
+        }
 
-        int volume = Mathf.RoundToInt(value);
+        float normalizedValue = value / 10f;
+        float decibels = Mathf.Log10(normalizedValue) * 20f;
 
-        Settings.SetAmbientVolume(volume);
+        audioMixer.SetFloat(parameterName, decibels);
+    }
 
-        ApplyAmbientVolume(volume);
-        UpdateAmbientVolumeText(volume);
+    private void UpdateSensitivityUI(float value)
+    {
+        sensitivityText.text = "Sensibilidad: " + value;
+    }
+
+    private void UpdateVolumeUI(VolumeSetting setting, float value)
+    {
+        setting.text.text = setting.displayName + ": " + value;
     }
 
     public void RestoreDefaultSettings()
@@ -211,119 +170,5 @@ public class SettingsMenuManager : MonoBehaviour
         Settings.ResetSettings();
 
         LoadSettings();
-    }
-
-    private void ApplyMasterVolume(int value)
-    {
-        ApplyVolume("MasterVolume", value);
-    }
-
-    private void ApplyPlayerVolume(int value)
-    {
-        ApplyVolume("PlayerVolume", value);
-    }
-
-    private void ApplyShotgunVolume(int value)
-    {
-        ApplyVolume("ShotgunVolume", value);
-    }
-
-    private void ApplyZombiesVolume(int value)
-    {
-        ApplyVolume("ZombiesVolume", value);
-    }
-
-    private void ApplyWavesVolume(int value)
-    {
-        ApplyVolume("WavesVolume", value);
-    }
-
-    private void ApplyUIVolume(int value)
-    {
-        ApplyVolume("UIVolume", value);
-    }
-
-    private void ApplyAmbientVolume(int value)
-    {
-        ApplyVolume("AmbientVolume", value);
-    }
-
-    private void ApplyVolume(
-        string parameterName,
-        int value
-    )
-    {
-        if (value <= 0)
-        {
-            audioMixer.SetFloat(
-                parameterName,
-                -80f
-            );
-
-            return;
-        }
-
-        float normalizedValue = value / 10f;
-
-        float decibels =
-            Mathf.Log10(normalizedValue) * 20f;
-
-        audioMixer.SetFloat(
-            parameterName,
-            decibels
-        );
-    }
-
-    private void UpdateSensitivityText(int value)
-    {
-        sensitivityText.text =
-            "Sensibilidad: " + value;
-    }
-
-    private void UpdateMasterVolumeText(int value)
-    {
-        masterVolumeText.text =
-            "Volumen General: " + value;
-    }
-
-    private void UpdatePlayerVolumeText(int value)
-    {
-        playerVolumeText.text =
-            "Volumen Player: " + value;
-    }
-
-    private void UpdateShotgunVolumeText(int value)
-    {
-        shotgunVolumeText.text =
-            "Volumen Shotgun: " + value;
-    }
-
-    private void UpdateZombiesVolumeText(int value)
-    {
-        zombiesVolumeText.text =
-            "Volumen Zombies: " + value;
-    }
-
-    private void UpdateWavesVolumeText(int value)
-    {
-        wavesVolumeText.text =
-            "Volumen Waves: " + value;
-    }
-
-    private void UpdateUIVolumeText(int value)
-    {
-        uiVolumeText.text =
-            "Volumen UI: " + value;
-    }
-
-    private void UpdateAmbientVolumeText(int value)
-    {
-        ambientVolumeText.text =
-            "Volumen Ambient: " + value;
-    }
-
-    public void OpenMainMenu()
-    {
-        SceneManager.LoadScene("MainMenu");
     }
 }

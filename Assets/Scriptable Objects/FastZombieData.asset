@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e4b00614f507c24fb0e25fa359a99dd, type: 3}
   m_Name: FastZombieData
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: Fast Zombie
-  enemyColor: {r: 0.15844741, g: 0.706652, b: 0.8284735, a: 1}
+  enemyName: Fast
   modelPrefab: {fileID: 4528530029423989712, guid: 0e1a3dfebf1588d43b3179934c6e91fc, type: 3}
   health: 1
   scorePoints: 5
@@ -25,7 +24,7 @@ MonoBehaviour:
     spawnPreparationDuration: 3
     hitStunDuration: 0
   hardValues:
-    movementSpeed: 3
+    movementSpeed: 2
     attackCooldown: 1.5
     spawnPreparationDuration: 2
     hitStunDuration: 0
@@ -33,7 +32,7 @@ MonoBehaviour:
   groanClip: {fileID: 8300000, guid: d3bde7fba258d854d8dca72188f50b2e, type: 3}
   attackClip: {fileID: 8300000, guid: aad3d7dab97334442b409fa1c5cc919e, type: 3}
   deathClip: {fileID: 8300000, guid: ccd0be291e6fa5c449d42ba4d1eff431, type: 3}
-  spawnScreamClip: {fileID: 8300000, guid: 9cf827a9012d5364cb74d94262459f05, type: 3}
+  spawnScreamClip: {fileID: 8300000, guid: b793aeb515352014ab4074cfd7b9cf5a, type: 3}
   hitStunClip: {fileID: 0}
   minimumFootstepInterval: 0.5
   maximumFootstepInterval: 1

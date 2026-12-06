@@ -4,22 +4,22 @@ using UnityEngine;
 public class LeaderboardRow : MonoBehaviour
 {
     [Header("UI")]
-    [SerializeField] private TMP_Text positionText;
-    [SerializeField] private TMP_Text nameText;
-    [SerializeField] private TMP_Text scoreText;
-    [SerializeField] private TMP_Text difficultyText;
+    [SerializeField] private TMP_Text positionNameText;
+    [SerializeField] private TMP_Text scoreDifficultyText;
     [SerializeField] private TMP_Text dateText;
 
     public void SetData(LeaderboardEntry entry, int position)
     {
-        positionText.text = $"#{position}";
-        nameText.text = entry.playerName;
-        scoreText.text = entry.score.ToString();
+        positionNameText.text = $"{position} - {entry.playerName}";
 
         if (entry.isHardDifficulty)
-            difficultyText.text = "Hard";
+        {
+            scoreDifficultyText.text = $"Score: {entry.score} (Hard)";
+        }
         else
-            difficultyText.text = "Easy";
+        {
+            scoreDifficultyText.text = $"Score: {entry.score} (Easy)";
+        }
 
         dateText.text = entry.date;
     }

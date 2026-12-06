@@ -5,33 +5,23 @@ public class EnemySpawnSystem : MonoBehaviour
     [System.Serializable]
     private class EnemyProbabilitySettings
     {
-        [SerializeField] private EnemyData enemyData;
+        [SerializeField] public EnemyData enemyData;
 
-        [Header("Easy Difficulty")]
+        [Header("Peak Wave")]
         [SerializeField] private float easyPeakWave = 1f;
-
-        [Header("Hard Difficulty")]
         [SerializeField] private float hardPeakWave = 1f;
 
         [Header("Spread")]
-        [SerializeField] private float spread = 2f;
+        [SerializeField] public float spread = 2f;
 
-        public EnemyData GetEnemyData()
+        public float peakWave
         {
-            return enemyData;
-        }
+            get
+            {
+                if (GameSettings.isHardDifficulty) return hardPeakWave;
 
-        public float GetPeakWave()
-        {
-            if (GameSettings.isHardDifficulty)
-                return hardPeakWave;
-
-            return easyPeakWave;
-        }
-
-        public float GetSpread()
-        {
-            return spread;
+                return easyPeakWave;
+            }
         }
     }
 
@@ -50,113 +40,54 @@ public class EnemySpawnSystem : MonoBehaviour
     private int calculatedWave = -1;
     private bool calculatedHardDifficulty;
 
+    public float normalProbability => currentNormalProbability;
+    public float bruteProbability => currentBruteProbability;
+    public float fastProbability => currentFastProbability;
+    public float tankProbability => currentTankProbability;
+
     public EnemyData GetEnemyDataForWave(int wave)
     {
         UpdateProbabilities(wave);
 
         float randomValue = Random.value;
 
-        if (randomValue < currentNormalProbability)
-            return normalZombie.GetEnemyData();
+        if (randomValue < currentNormalProbability) return normalZombie.enemyData;
 
         randomValue -= currentNormalProbability;
 
-        if (randomValue < currentBruteProbability)
-            return bruteZombie.GetEnemyData();
+        if (randomValue < currentBruteProbability) return bruteZombie.enemyData;
 
         randomValue -= currentBruteProbability;
 
-        if (randomValue < currentFastProbability)
-            return fastZombie.GetEnemyData();
+        if (randomValue < currentFastProbability) return fastZombie.enemyData;
 
-        return tankZombie.GetEnemyData();
+        return tankZombie.enemyData;
     }
 
     private void UpdateProbabilities(int wave)
     {
-        if (
-            calculatedWave == wave &&
-            calculatedHardDifficulty == GameSettings.isHardDifficulty
-        )
-            return;
+        if (calculatedWave == wave && calculatedHardDifficulty == GameSettings.isHardDifficulty) return;
 
         calculatedWave = wave;
         calculatedHardDifficulty = GameSettings.isHardDifficulty;
 
-        float normalValue = CalculateGaussian(
-            wave,
-            normalZombie.GetPeakWave(),
-            normalZombie.GetSpread()
-        );
+        float normalValue = CalculateGaussian(wave, normalZombie);
+        float bruteValue = CalculateGaussian(wave, bruteZombie);
+        float fastValue = CalculateGaussian(wave, fastZombie);
+        float tankValue = CalculateGaussian(wave, tankZombie);
 
-        float bruteValue = CalculateGaussian(
-            wave,
-            bruteZombie.GetPeakWave(),
-            bruteZombie.GetSpread()
-        );
+        float totalValue = normalValue + bruteValue + fastValue + tankValue;
 
-        float fastValue = CalculateGaussian(
-            wave,
-            fastZombie.GetPeakWave(),
-            fastZombie.GetSpread()
-        );
-
-        float tankValue = CalculateGaussian(
-            wave,
-            tankZombie.GetPeakWave(),
-            tankZombie.GetSpread()
-        );
-
-        float totalValue =
-            normalValue +
-            bruteValue +
-            fastValue +
-            tankValue;
-
-        currentNormalProbability =
-            normalValue / totalValue;
-
-        currentBruteProbability =
-            bruteValue / totalValue;
-
-        currentFastProbability =
-            fastValue / totalValue;
-
-        currentTankProbability =
-            tankValue / totalValue;
+        currentNormalProbability = normalValue / totalValue;
+        currentBruteProbability = bruteValue / totalValue;
+        currentFastProbability = fastValue / totalValue;
+        currentTankProbability = tankValue / totalValue;
     }
 
-    private float CalculateGaussian(
-        float wave,
-        float peakWave,
-        float spread
-    )
+    private float CalculateGaussian(float wave, EnemyProbabilitySettings settings)
     {
-        float difference = wave - peakWave;
+        float difference = wave - settings.peakWave;
 
-        return Mathf.Exp(
-            -(difference * difference) /
-            (2f * spread * spread)
-        );
-    }
-
-    public float GetNormalProbability()
-    {
-        return currentNormalProbability;
-    }
-
-    public float GetBruteProbability()
-    {
-        return currentBruteProbability;
-    }
-
-    public float GetFastProbability()
-    {
-        return currentFastProbability;
-    }
-
-    public float GetTankProbability()
-    {
-        return currentTankProbability;
+        return Mathf.Exp(-(difference * difference) / (2f * settings.spread * settings.spread));
     }
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="1000" viewBox="0 0 1000 1000">
+  <defs>
+    <style>
+      .cls-1{fill:#ff1018;stroke:#000000;stroke-width:35;stroke-linecap:round;stroke-miterlimit:10}
+    </style>
+  </defs>
+  <title>Heart</title>
+  <g id="Layer_1" data-name="Layer 1">
+  </g>
+  <g id="EcoBot">
+    <path d="M722.38 294.633 C667.208 235.122 577.765 235.122 522.605 294.633 L500.006 319.011 L477.395 294.633 C422.235 235.122 332.792 235.122 277.62 294.633 C222.46 354.144 222.46 450.622 277.62 510.133 L500.006 750 L722.38 510.133 C777.54 450.622 777.54 354.144 722.38 294.633 Z" class="cls-1"/>
+  </g>
+</svg>

@@ -1,5 +1,3 @@
-
-using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,69 +12,86 @@ public class MenuSelectionController : MonoBehaviour
     [Header("Transition")]
     [SerializeField] private MenuTransitionController transitionController;
 
+    private SceneTransitionManager sceneTransitionManager;
+
     private MenuOption selectedOption;
     private bool transitionInProgress;
+    private float transitionTimer;
 
     private void Start()
     {
+        sceneTransitionManager = GameObject.Find("Environment").GetComponent<SceneTransitionManager>();
+
         UpdateOptionAvailability();
     }
 
     private void Update()
     {
-        if (transitionInProgress
-            || SceneTransitionManager.Instance.IsTransitioning)
+        if (transitionInProgress)
         {
+            UpdateTransition();
             return;
         }
 
-        if (!Mouse.current.leftButton.wasPressedThisFrame)
+        if (sceneTransitionManager.isTransitioning) return;
+        if (!Mouse.current.leftButton.wasPressedThisFrame) return;
+
+        HandleMenuSelection();
+    }
+
+    private void UpdateTransition()
+    {
+        transitionTimer -= Time.deltaTime;
+
+        if (transitionTimer > 0f) return;
+
+        selectedOption.ExecuteAction();
+        selectedOption.Deselect();
+        selectedOption = null;
+
+        UpdateOptionAvailability();
+
+        transitionInProgress = false;
+    }
+
+    private void HandleMenuSelection()
+    {
+        MenuOption clickedOption = GetClickedOption();
+
+        if (clickedOption == null) return;
+        if (!clickedOption.available || clickedOption.confirmed) return;
+
+        if (selectedOption == clickedOption)
         {
+            ConfirmOption();
             return;
         }
 
-        Ray ray = mainCameraComponent.ScreenPointToRay(
-            Mouse.current.position.ReadValue()
-        );
+        SelectOption(clickedOption);
+    }
 
-        RaycastHit[] hits = Physics.RaycastAll(ray);
+    private MenuOption GetClickedOption()
+    {
+        Ray ray = mainCameraComponent.ScreenPointToRay(Mouse.current.position.ReadValue());
 
-        MenuOption clickedOption = null;
-        float closestDistance = Mathf.Infinity;
+        RaycastHit hit;
 
-        for (int i = 0; i < hits.Length; i++)
+        if (Physics.Raycast(ray, out hit))
         {
-            for (int j = 0; j < menuOptions.Length; j++)
+            for (int i = 0; i < menuOptions.Length; i++)
             {
-                if (hits[i].collider == menuOptions[j].PanelCollider)
+                if (hit.collider == menuOptions[i].panelCollider)
                 {
-                    if (hits[i].distance < closestDistance)
-                    {
-                        closestDistance = hits[i].distance;
-                        clickedOption = menuOptions[j];
-                    }
+                    return menuOptions[i];
                 }
             }
         }
 
-        if (clickedOption == null)
-        {
-            return;
-        }
+        return null;
+    }
 
-        if (!clickedOption.IsAvailable || clickedOption.IsConfirmed)
-        {
-            return;
-        }
-
-        if (selectedOption == clickedOption)
-        {
-            selectedOption.Confirm();
-            UpdateOptionAvailability();
-            StartCoroutine(ConfirmSelectedOption());
-            return;
-        }
-
+    private void SelectOption(MenuOption clickedOption)
+    {
         if (selectedOption != null)
         {
             selectedOption.Deselect();
@@ -86,40 +101,33 @@ public class MenuSelectionController : MonoBehaviour
         selectedOption.Select();
     }
 
-    private IEnumerator ConfirmSelectedOption()
+    private void ConfirmOption()
     {
-        transitionInProgress = true;
-
-        yield return StartCoroutine(
-            transitionController.PlayTransition(selectedOption)
-        );
-
-        selectedOption.Deselect();
-        selectedOption = null;
-
+        selectedOption.Confirm();
         UpdateOptionAvailability();
 
-        transitionInProgress = false;
+        transitionController.StartPanelTransition(selectedOption);
+        transitionTimer = transitionController.cameraRotationDelay;
+        transitionInProgress = true;
     }
 
     private void UpdateOptionAvailability()
     {
-        bool directionsConfirmed = false;
+        bool sectorConfirmed = false;
         bool difficultyConfirmed = false;
 
         for (int i = 0; i < menuOptions.Length; i++)
         {
-            if (!menuOptions[i].IsConfirmed)
+            MenuOption option = menuOptions[i];
+
+            if (!option.confirmed) continue;
+
+            if (option.gameSettingsGroup == MenuOption.OptionGroup.Sector)
             {
-                continue;
+                sectorConfirmed = true;
             }
 
-            if (menuOptions[i].Group == MenuOption.OptionGroup.Directions)
-            {
-                directionsConfirmed = true;
-            }
-
-            if (menuOptions[i].Group == MenuOption.OptionGroup.Difficulty)
+            if (option.gameSettingsGroup == MenuOption.OptionGroup.Difficulty)
             {
                 difficultyConfirmed = true;
             }
@@ -128,27 +136,24 @@ public class MenuSelectionController : MonoBehaviour
         for (int i = 0; i < menuOptions.Length; i++)
         {
             MenuOption option = menuOptions[i];
-            bool available = !option.IsConfirmed;
+            bool isAvailable = !option.confirmed;
 
-            if (option.Group == MenuOption.OptionGroup.Directions
-                && directionsConfirmed)
+            if (option.gameSettingsGroup == MenuOption.OptionGroup.Sector && sectorConfirmed)
             {
-                available = false;
+                isAvailable = false;
             }
 
-            if (option.Group == MenuOption.OptionGroup.Difficulty
-                && difficultyConfirmed)
+            if (option.gameSettingsGroup == MenuOption.OptionGroup.Difficulty && difficultyConfirmed)
             {
-                available = false;
+                isAvailable = false;
             }
 
-            if (option.Group == MenuOption.OptionGroup.StartGame
-                && (!directionsConfirmed || !difficultyConfirmed))
+            if (option.gameSettingsGroup == MenuOption.OptionGroup.StartGame && (!sectorConfirmed || !difficultyConfirmed))
             {
-                available = false;
+                isAvailable = false;
             }
 
-            option.SetAvailable(available);
+            option.SetAvailable(isAvailable);
         }
     }
 }

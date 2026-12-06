@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -11,43 +12,52 @@ public class PlayerLook : MonoBehaviour
     [SerializeField] private float minimumSensitivity = 0.05f;
     [SerializeField] private float maximumSensitivity = 0.45f;
 
+    [Header("Arduino Rotation")]
+    [SerializeField] private float arduinoRotationSpeed = 90f;
+
     private InputAction lookAction;
+    private InputAction rotateLeftAction;
+    private InputAction rotateRightAction;
 
     private void Awake()
     {
         lookAction = playerInput.actions["Look"];
+        rotateLeftAction = playerInput.actions["RotateLeft"];
+        rotateRightAction = playerInput.actions["RotateRight"];
     }
 
     private void Update()
     {
-        if (!gameManager.IsGameActive())
+        if (!gameManager.isGameActive)
+        {
             return;
+        }
 
         Vector2 lookInput = lookAction.ReadValue<Vector2>();
 
-        float sensitivity = GetSensitivity();
+        float normalizedValue = Settings.GetFloat("Sensitivity") / 10f;
+        float sensitivity = Mathf.Lerp(minimumSensitivity, maximumSensitivity, normalizedValue);
 
-        float rotationY =
-            lookInput.x *
-            sensitivity;
+        float mouseRotation = lookInput.x * sensitivity;
+
+        float arduinoRotation = 0f;
+
+        if (rotateLeftAction.IsPressed())
+        {
+            arduinoRotation -= arduinoRotationSpeed;
+        }
+
+        if (rotateRightAction.IsPressed())
+        {
+            arduinoRotation += arduinoRotationSpeed;
+        }
+
+        arduinoRotation *= Time.deltaTime;
 
         transform.Rotate(
             0f,
-            rotationY,
+            mouseRotation + arduinoRotation,
             0f
-        );
-    }
-
-    private float GetSensitivity()
-    {
-        int value = Settings.GetSensitivity();
-
-        float normalizedValue = value / 10f;
-
-        return Mathf.Lerp(
-            minimumSensitivity,
-            maximumSensitivity,
-            normalizedValue
         );
     }
 }

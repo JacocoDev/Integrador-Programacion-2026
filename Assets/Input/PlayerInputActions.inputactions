@@ -41,6 +41,24 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "RotateLeft",
+                    "type": "Button",
+                    "id": "2e858745-ae69-4b52-a700-c0b2854b43ab",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "RotateRight",
+                    "type": "Button",
+                    "id": "1209003d-653e-418e-8fb8-2fdcea75e9de",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -68,6 +86,17 @@
                 },
                 {
                     "name": "",
+                    "id": "f6c7cd2e-a48a-414f-b3ac-8ac1077011f0",
+                    "path": "<ArduinoInputDevice>/shoot",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Fire",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "db8edfbc-d183-491b-9ae1-82da0df0d43f",
                     "path": "<Mouse>/rightButton",
                     "interactions": "",
@@ -79,12 +108,12 @@
                 },
                 {
                     "name": "",
-                    "id": "229f7c4b-d2a5-4c34-b03d-f7e67d4b669d",
-                    "path": "<Keyboard>/#(R)",
+                    "id": "00b94c2b-23ae-4f16-b4fb-723ee1a0006f",
+                    "path": "<ArduinoInputDevice>/rack",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Reload",
+                    "action": "Rack",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -96,6 +125,39 @@
                     "processors": "",
                     "groups": "",
                     "action": "Reload",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e5275470-a63d-4e33-835b-7600c9cd7806",
+                    "path": "<ArduinoInputDevice>/reload",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Reload",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d2ccf9df-a5e8-4882-9095-92af5d6799d4",
+                    "path": "<ArduinoInputDevice>/rotateLeft",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "RotateLeft",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "c8df24e5-96ba-4aaa-b36d-4861a6542f2d",
+                    "path": "<ArduinoInputDevice>/rotateRight",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "RotateRight",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

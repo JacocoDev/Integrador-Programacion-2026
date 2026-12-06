@@ -1,14 +1,12 @@
 
 using UnityEngine;
 using TMPro;
-using UnityEngine.SceneManagement;
 
 public class MenuOption : MonoBehaviour
 {
     public enum ActionType
     {
-        LoadScene,
-        QuitGame,
+        SceneTransition,
         SetSectorCount,
         SetDifficulty
     }
@@ -16,168 +14,94 @@ public class MenuOption : MonoBehaviour
     public enum OptionGroup
     {
         None,
-        Directions,
+        Sector,
         Difficulty,
         StartGame
     }
 
-    [Header("Option")]
-    [SerializeField] private string optionName;
-    [SerializeField] private TMP_Text[] texts;
-    [SerializeField] private OptionGroup optionGroup;
-
-    [Header("Physics")]
-    [SerializeField] private Rigidbody panelRigidbody;
-    [SerializeField] private Collider panelCollider;
-
     [Header("Action")]
-    [SerializeField] private ActionType actionType;
-    [SerializeField] private string sceneName;
+    public ActionType actionType;
+
+    [Header("Scene Settings")]
+    public string sceneName;
+
+    [Header("Game Settings")]
+    public OptionGroup gameSettingsGroup;
     [SerializeField] private int sectorCount;
     [SerializeField] private bool hardDifficulty;
 
     [Header("Camera Transition")]
-    [SerializeField] private bool rotateCamera = true;
-    [SerializeField] private float cameraTargetY = 90f;
+    public bool rotateCamera = true;
+    public Vector3 cameraTarget = new Vector3(0f, 90f, 0f);
+    public float cameraRotationDuration = 0.5f;
 
-    [Header("Text Colors")]
-    [SerializeField] private Color selectedColor = Color.red;
-    [SerializeField] private Color unavailableColor = Color.gray;
+    [Header("Text")]
+    [SerializeField] private TMP_Text text;
+    [SerializeField] private Color selectedColor;
+    [SerializeField] private Color unavailableColor;
 
-    private Color[] originalColors;
+    [Header("Physics")]
+    public Rigidbody panelRigidbody;
+    public Collider panelCollider;
 
+    private SceneTransitionManager sceneTransitionManager;
+
+    private Color originalColor;
     private bool selected;
-    private bool confirmed;
-    private bool available = true;
 
-    public string OptionName
-    {
-        get { return optionName; }
-    }
-
-    public Rigidbody PanelRigidbody
-    {
-        get { return panelRigidbody; }
-    }
-
-    public Collider PanelCollider
-    {
-        get { return panelCollider; }
-    }
-
-    public ActionType SelectedAction
-    {
-        get { return actionType; }
-    }
-
-    public OptionGroup Group
-    {
-        get { return optionGroup; }
-    }
-
-    public string SceneName
-    {
-        get { return sceneName; }
-    }
-
-    public int SectorCount
-    {
-        get { return sectorCount; }
-    }
-
-    public bool HardDifficulty
-    {
-        get { return hardDifficulty; }
-    }
-
-    public bool RotateCamera
-    {
-        get { return rotateCamera; }
-    }
-
-    public float CameraTargetY
-    {
-        get { return cameraTargetY; }
-    }
-
-    public bool IsSelected
-    {
-        get { return selected; }
-    }
-
-    public bool IsConfirmed
-    {
-        get { return confirmed; }
-    }
-
-    public bool IsAvailable
-    {
-        get { return available; }
-    }
+    [HideInInspector] public bool confirmed;
+    [HideInInspector] public bool available = true;
 
     private void Awake()
     {
-        originalColors = new Color[texts.Length];
+        sceneTransitionManager = GameObject.Find("Environment").GetComponent<SceneTransitionManager>();
 
-        for (int i = 0; i < texts.Length; i++)
-        {
-            originalColors[i] = texts[i].color;
-        }
-
-        UpdateTextColors();
+        originalColor = text.color;
+        UpdateTextColorsUI();
     }
 
     public void Select()
     {
-        if (!available || confirmed)
-        {
-            return;
-        }
+        if (!available || confirmed) return;
 
         selected = true;
-        UpdateTextColors();
+        UpdateTextColorsUI();
     }
 
     public void Deselect()
     {
         selected = false;
-        UpdateTextColors();
+        UpdateTextColorsUI();
     }
 
     public void Confirm()
     {
-        if (!available || confirmed)
-        {
-            return;
-        }
+        if (!available || confirmed) return;
 
         selected = true;
         confirmed = true;
-        UpdateTextColors();
+        UpdateTextColorsUI();
     }
 
     public void SetAvailable(bool value)
     {
         available = value;
-        UpdateTextColors();
+        UpdateTextColorsUI();
     }
 
-    private void UpdateTextColors()
+    private void UpdateTextColorsUI()
     {
-        for (int i = 0; i < texts.Length; i++)
+        if (selected)
         {
-            if (selected)
-            {
-                texts[i].color = selectedColor;
-            }
-            else if (!available || confirmed)
-            {
-                texts[i].color = unavailableColor;
-            }
-            else
-            {
-                texts[i].color = originalColors[i];
-            }
+            text.color = selectedColor;
+        }
+        else if (!available || confirmed)
+        {
+            text.color = unavailableColor;
+        }
+        else
+        {
+            text.color = originalColor;
         }
     }
 
@@ -185,12 +109,8 @@ public class MenuOption : MonoBehaviour
     {
         switch (actionType)
         {
-            case ActionType.LoadScene:
-                SceneTransitionManager.Instance.HandleOption(this);
-                break;
-
-            case ActionType.QuitGame:
-                SceneTransitionManager.Instance.HandleOption(this);
+            case ActionType.SceneTransition:
+                sceneTransitionManager.HandleMenuOption(this);
                 break;
 
             case ActionType.SetSectorCount:

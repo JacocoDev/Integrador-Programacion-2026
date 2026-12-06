@@ -1,3 +1,4 @@
+
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -5,41 +6,43 @@ using UnityEngine;
 
 public class ScoreManager : MonoBehaviour
 {
+    [Header("References")]
+    [SerializeField] private WaveSystem waveSystem;
+
     [Header("Score Configuration")]
     [SerializeField] private float easyMultiplier = 1f;
     [SerializeField] private float hardMultiplier = 1.5f;
     [SerializeField] private int wavePoints = 25;
 
-    private int baseScore;
-    private int completedWaves;
+    [HideInInspector] public int currentScore;
+    [HideInInspector] public int completedWaves;
+    [HideInInspector] public string gameStartDate;
+
+    [HideInInspector] public string scoreNotification;
 
     private Dictionary<string, int> enemyKillCounts = new();
     private Dictionary<string, int> enemyPoints = new();
-    private Queue<string> scoreNotifications = new();
 
-    private float scoreMultiplier;
-    private string gameStartDate;
+    private int previousWave;
 
     private void Awake()
     {
-        SetScoreMultiplier();
         gameStartDate = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
+        previousWave = waveSystem.currentWave;
     }
 
-    private void SetScoreMultiplier()
+    private void Update()
     {
-        if (GameSettings.isHardDifficulty)
-        {
-            scoreMultiplier = hardMultiplier;
-            return;
-        }
+        if (waveSystem.currentWave <= 1) return;
+        if (waveSystem.currentWave == previousWave) return;
 
-        scoreMultiplier = easyMultiplier;
+        previousWave = waveSystem.currentWave;
+        AddWavePoints();
     }
 
     public void AddEnemyPoints(string enemyName, int points)
     {
-        baseScore += points;
+        currentScore += points;
 
         if (enemyKillCounts.ContainsKey(enemyName))
         {
@@ -52,54 +55,36 @@ public class ScoreManager : MonoBehaviour
             enemyPoints.Add(enemyName, points);
         }
 
-        scoreNotifications.Enqueue(
-            $"+{points} {enemyName}"
-        );
+        scoreNotification = $"+ {points} {enemyName}\nZombie";
     }
 
-    public void AddWavePoints()
+    private void AddWavePoints()
     {
-        baseScore += wavePoints;
+        currentScore += wavePoints;
         completedWaves++;
 
-        scoreNotifications.Enqueue(
-            $"+{wavePoints} Wave"
-        );
-    }
-
-    public int GetCurrentScore()
-    {
-        return baseScore;
+        scoreNotification = $"+ {wavePoints} Wave";
     }
 
     public int GetFinalScore()
     {
-        return Mathf.RoundToInt(
-            baseScore * scoreMultiplier
+        if (GameSettings.isHardDifficulty)
+        {
+            return Mathf.RoundToInt(currentScore * hardMultiplier);
+        }
+
+        return Mathf.RoundToInt(currentScore * easyMultiplier);
+    }
+
+    public void SetPendingLeaderboardResult()
+    {
+        LeaderboardManager.SetPendingResult(
+            GetFinalScore(),
+            GameSettings.isHardDifficulty,
+            GameSettings.sectorCount,
+            gameStartDate,
+            GetScoreSummary()
         );
-    }
-
-    public int GetCompletedWaves()
-    {
-        return completedWaves;
-    }
-
-    public string GetGameStartDate()
-    {
-        return gameStartDate;
-    }
-
-    public bool HasScoreNotification()
-    {
-        return scoreNotifications.Count > 0;
-    }
-
-    public string GetNextScoreNotification()
-    {
-        if (scoreNotifications.Count == 0)
-            return "";
-
-        return scoreNotifications.Dequeue();
     }
 
     public string GetScoreSummary()
@@ -108,29 +93,22 @@ public class ScoreManager : MonoBehaviour
 
         if (completedWaves > 0)
         {
-            int totalWavePoints =
-                completedWaves * wavePoints;
-
-            summary.Append(
-                $"+{totalWavePoints} Waves Completed (x{completedWaves})"
-            );
+            int totalWavePoints = completedWaves * wavePoints;
+            summary.Append($"+ {totalWavePoints} Waves\nCompleted (x{completedWaves})");
         }
 
-        foreach (
-            KeyValuePair<string, int> enemyEntry
-            in enemyKillCounts
-        )
+        foreach (KeyValuePair<string, int> enemyEntry in enemyKillCounts)
         {
             string enemyName = enemyEntry.Key;
             int killCount = enemyEntry.Value;
             int totalEnemyPoints = enemyPoints[enemyName];
 
             if (summary.Length > 0)
+            {
                 summary.Append("\n");
+            }
 
-            summary.Append(
-                $"+{totalEnemyPoints} {enemyName}s (x{killCount})"
-            );
+            summary.Append($"+ {totalEnemyPoints} {enemyName}\nZombies (x{killCount})");
         }
 
         return summary.ToString();

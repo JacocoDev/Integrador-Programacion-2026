@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class EnemyAnimation : MonoBehaviour
@@ -17,6 +16,9 @@ public class EnemyAnimation : MonoBehaviour
     [SerializeField] private float deathGroundHeight = 0.5f;
     [SerializeField] private float deathFallAngle = -90f;
 
+    [HideInInspector] public bool isDying;
+    [HideInInspector] public bool deathAnimationFinished;
+
     private Transform modelTransform;
 
     private float attackAnimationTimer;
@@ -25,8 +27,6 @@ public class EnemyAnimation : MonoBehaviour
     private bool previousAttacking;
     private bool isAttacking;
     private bool isReturningFromAttack;
-    private bool isDying;
-    private bool deathAnimationFinished;
 
     private Quaternion originalRotation;
     private Quaternion originalModelRotation;
@@ -47,11 +47,9 @@ public class EnemyAnimation : MonoBehaviour
         originalRotation = transform.rotation;
         originalModelRotation = modelTransform.localRotation;
 
-        attackModelRotation =
-            Quaternion.Euler(attackTiltAngle, 0f, 0f)
-            * originalModelRotation;
+        attackModelRotation = Quaternion.Euler(attackTiltAngle, 0f, 0f) * originalModelRotation;
 
-        previousAttacking = enemy.IsAttacking();
+        previousAttacking = enemy.currentState == Enemy.EnemyState.Attacking;
 
         attackAnimationTimer = 0f;
         deathAnimationTimer = 0f;
@@ -60,13 +58,6 @@ public class EnemyAnimation : MonoBehaviour
         isReturningFromAttack = false;
         isDying = false;
         deathAnimationFinished = false;
-
-        ValidateConfiguration();
-    }
-
-    private void Awake()
-    {
-        ValidateConfiguration();
     }
 
     private void Update()
@@ -79,7 +70,7 @@ public class EnemyAnimation : MonoBehaviour
 
         UpdateAttackAnimation();
 
-        bool currentAttacking = enemy.IsAttacking();
+        bool currentAttacking = enemy.currentState == Enemy.EnemyState.Attacking;
 
         if (currentAttacking && !previousAttacking)
         {
@@ -95,15 +86,12 @@ public class EnemyAnimation : MonoBehaviour
         isReturningFromAttack = false;
         attackAnimationTimer = 0f;
 
-        attackModelRotation =
-            Quaternion.Euler(attackTiltAngle, 0f, 0f)
-            * originalModelRotation;
+        attackModelRotation = Quaternion.Euler(attackTiltAngle, 0f, 0f) * originalModelRotation;
     }
 
     private void UpdateAttackAnimation()
     {
-        if (!isAttacking && !isReturningFromAttack)
-            return;
+        if (!isAttacking && !isReturningFromAttack) return;
 
         if (isAttacking)
         {
@@ -118,18 +106,11 @@ public class EnemyAnimation : MonoBehaviour
     {
         attackAnimationTimer += Time.deltaTime;
 
-        float progress = Mathf.Clamp01(
-            attackAnimationTimer / attackTiltDuration
-        );
+        float progress = Mathf.Clamp01(attackAnimationTimer / attackTiltDuration);
 
-        modelTransform.localRotation = Quaternion.Slerp(
-            originalModelRotation,
-            attackModelRotation,
-            progress
-        );
+        modelTransform.localRotation = Quaternion.Slerp(originalModelRotation, attackModelRotation, progress);
 
-        if (progress < 1f)
-            return;
+        if (progress < 1f) return;
 
         enemy.DealAttackDamage();
 
@@ -144,18 +125,11 @@ public class EnemyAnimation : MonoBehaviour
     {
         attackAnimationTimer += Time.deltaTime;
 
-        float progress = Mathf.Clamp01(
-            attackAnimationTimer / attackReturnDuration
-        );
+        float progress = Mathf.Clamp01(attackAnimationTimer / attackReturnDuration);
 
-        modelTransform.localRotation = Quaternion.Slerp(
-            attackModelRotation,
-            originalModelRotation,
-            progress
-        );
+        modelTransform.localRotation = Quaternion.Slerp(attackModelRotation, originalModelRotation, progress);
 
-        if (progress < 1f)
-            return;
+        if (progress < 1f) return;
 
         modelTransform.localRotation = originalModelRotation;
 
@@ -165,8 +139,7 @@ public class EnemyAnimation : MonoBehaviour
 
     public void StartDeathAnimation()
     {
-        if (isDying)
-            return;
+        if (isDying) return;
 
         isDying = true;
         deathAnimationFinished = false;
@@ -184,29 +157,20 @@ public class EnemyAnimation : MonoBehaviour
 
         deathStartRotation = transform.rotation;
 
-        Vector3 directionToPlayer =
-            enemy.GetPlayer().position - transform.position;
-
+        Vector3 directionToPlayer = enemy.player.position - transform.position;
         directionToPlayer.y = 0f;
 
         if (directionToPlayer.sqrMagnitude <= 0f)
         {
-            deathEndRotation =
-                deathStartRotation *
-                Quaternion.Euler(deathFallAngle, 0f, 0f);
-
+            deathEndRotation = deathStartRotation * Quaternion.Euler(deathFallAngle, 0f, 0f);
             return;
         }
 
         directionToPlayer.Normalize();
 
-        Vector3 fallAxis =
-            Vector3.Cross(Vector3.up, directionToPlayer);
+        Vector3 fallAxis = Vector3.Cross(Vector3.up, directionToPlayer);
 
-        deathEndRotation = Quaternion.AngleAxis(
-            deathFallAngle,
-            fallAxis
-        ) * deathStartRotation;
+        deathEndRotation = Quaternion.AngleAxis(deathFallAngle, fallAxis) * deathStartRotation;
     }
 
     private void UpdateDeathAnimation()
@@ -215,20 +179,10 @@ public class EnemyAnimation : MonoBehaviour
 
         if (deathAnimationTimer < deathDuration)
         {
-            float progress =
-                deathAnimationTimer / deathDuration;
+            float progress = deathAnimationTimer / deathDuration;
 
-            transform.position = Vector3.Lerp(
-                deathStartPosition,
-                deathEndPosition,
-                progress
-            );
-
-            transform.rotation = Quaternion.Slerp(
-                deathStartRotation,
-                deathEndRotation,
-                progress
-            );
+            transform.position = Vector3.Lerp(deathStartPosition, deathEndPosition, progress);
+            transform.rotation = Quaternion.Slerp(deathStartRotation, deathEndRotation, progress);
 
             return;
         }
@@ -236,42 +190,12 @@ public class EnemyAnimation : MonoBehaviour
         transform.position = deathEndPosition;
         transform.rotation = deathEndRotation;
 
-        float groundTimer =
-            deathAnimationTimer - deathDuration;
+        float groundTimer = deathAnimationTimer - deathDuration;
 
-        if (groundTimer < deathGroundDelay)
-            return;
-
-        if (deathAnimationFinished)
-            return;
+        if (groundTimer < deathGroundDelay) return;
+        if (deathAnimationFinished) return;
 
         deathAnimationFinished = true;
-
-        enemy.SetReadyToBeDestroyed();
-    }
-
-    private void ValidateConfiguration()
-    {
-        if (attackTiltDuration <= 0f)
-            attackTiltDuration = 0.01f;
-
-        if (attackReturnDuration <= 0f)
-            attackReturnDuration = 0.01f;
-
-        if (deathDuration <= 0f)
-            deathDuration = 0.01f;
-
-        if (deathGroundDelay < 0f)
-            deathGroundDelay = 0f;
-    }
-
-    public bool IsDying()
-    {
-        return isDying;
-    }
-
-    public bool IsDeathAnimationFinished()
-    {
-        return deathAnimationFinished;
+        enemy.readyToBeDestroyed = true;
     }
 }

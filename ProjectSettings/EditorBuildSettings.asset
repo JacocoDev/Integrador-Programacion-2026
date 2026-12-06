@@ -15,6 +15,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Game.unity
     guid: 5d26a1cc96cd84146a50a4a348beb2db
   - enabled: 1
+    path: Assets/Scenes/Defeat.unity
+    guid: ef495b2ffc7134f4b94f262ec4b9a839
+  - enabled: 1
     path: Assets/Scenes/Leaderboards.unity
     guid: 6e14596d50fba044f9cd5a08d9551a5f
   - enabled: 1

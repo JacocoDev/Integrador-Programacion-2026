@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class EnemyAudio : MonoBehaviour
@@ -18,27 +17,15 @@ public class EnemyAudio : MonoBehaviour
     private bool isSpecialSoundPlaying;
     private float specialSoundTimer;
 
-    public void Initialize(
-        Enemy targetEnemy,
-        EnemyData targetEnemyData
-    )
+    public void Initialize(Enemy targetEnemy, EnemyData targetEnemyData)
     {
         enemy = targetEnemy;
         enemyData = targetEnemyData;
 
-        ConfigureAudioSources();
+        footstepsTimer = Random.Range(enemyData.minimumFootstepInterval, enemyData.maximumFootstepInterval);
+        groanTimer = Random.Range(enemyData.minimumGroanInterval, enemyData.maximumGroanInterval);
 
-        footstepsTimer = Random.Range(
-            enemyData.GetMinimumFootstepInterval(),
-            enemyData.GetMaximumFootstepInterval()
-        );
-
-        groanTimer = Random.Range(
-            enemyData.GetMinimumGroanInterval(),
-            enemyData.GetMaximumGroanInterval()
-        );
-
-        previousAttacking = enemy.IsAttacking();
+        previousAttacking = enemy.currentState == Enemy.EnemyState.Attacking;
 
         isSpecialSoundPlaying = false;
         specialSoundTimer = 0f;
@@ -53,110 +40,91 @@ public class EnemyAudio : MonoBehaviour
     {
         UpdateSpecialSound();
 
-        if (enemy.IsDying())
+        if (enemy.currentState == Enemy.EnemyState.Dying)
         {
-            previousAttacking = enemy.IsAttacking();
+            previousAttacking = enemy.currentState == Enemy.EnemyState.Attacking;
             return;
         }
 
         if (isSpecialSoundPlaying)
         {
-            previousAttacking = enemy.IsAttacking();
+            previousAttacking = enemy.currentState == Enemy.EnemyState.Attacking;
             return;
         }
 
         UpdateAttackSound();
 
-        if (enemy.IsAttacking())
+        if (enemy.currentState == Enemy.EnemyState.Attacking)
         {
-            previousAttacking = enemy.IsAttacking();
+            previousAttacking = true;
             return;
         }
 
         UpdateFootsteps();
         UpdateGroans();
 
-        previousAttacking = enemy.IsAttacking();
+        previousAttacking = enemy.currentState == Enemy.EnemyState.Attacking;
     }
 
     private void UpdateSpecialSound()
     {
-        if (!isSpecialSoundPlaying)
-            return;
+        if (!isSpecialSoundPlaying) return;
 
         specialSoundTimer -= Time.deltaTime;
 
-        if (specialSoundTimer > 0f)
-            return;
+        if (specialSoundTimer > 0f) return;
 
         isSpecialSoundPlaying = false;
     }
 
     private void UpdateFootsteps()
     {
-        AudioClip clip = enemyData.GetFootstepsClip();
+        AudioClip clip = enemyData.footstepsClip;
 
-        if (clip == null)
-            return;
+        if (clip == null) return;
 
         footstepsTimer -= Time.deltaTime;
 
-        if (footstepsTimer > 0f)
-            return;
+        if (footstepsTimer > 0f) return;
 
         footstepsSource.PlayOneShot(clip);
-
-        footstepsTimer = Random.Range(
-            enemyData.GetMinimumFootstepInterval(),
-            enemyData.GetMaximumFootstepInterval()
-        );
+        footstepsTimer = Random.Range(enemyData.minimumFootstepInterval, enemyData.maximumFootstepInterval);
     }
 
     private void UpdateGroans()
     {
-        AudioClip clip = enemyData.GetGroanClip();
+        AudioClip clip = enemyData.groanClip;
 
-        if (clip == null)
-            return;
+        if (clip == null) return;
 
         groanTimer -= Time.deltaTime;
 
-        if (groanTimer > 0f)
-            return;
+        if (groanTimer > 0f) return;
 
         effectsSource.PlayOneShot(clip);
-
-        groanTimer = Random.Range(
-            enemyData.GetMinimumGroanInterval(),
-            enemyData.GetMaximumGroanInterval()
-        );
+        groanTimer = Random.Range(enemyData.minimumGroanInterval, enemyData.maximumGroanInterval);
     }
 
     private void UpdateAttackSound()
     {
-        bool currentAttacking = enemy.IsAttacking();
+        bool currentAttacking = enemy.currentState == Enemy.EnemyState.Attacking;
 
-        if (currentAttacking == previousAttacking)
-            return;
+        if (currentAttacking == previousAttacking) return;
+        if (!currentAttacking) return;
 
-        if (!currentAttacking)
-            return;
+        AudioClip clip = enemyData.attackClip;
 
-        AudioClip clip = enemyData.GetAttackClip();
+        if (clip == null) return;
 
-        if (clip != null)
-        {
-            effectsSource.Stop();
-            effectsSource.PlayOneShot(clip);
-        }
+        effectsSource.Stop();
+        effectsSource.PlayOneShot(clip);
     }
 
     public void PlaySpawnScream()
     {
-        AudioClip clip = enemyData.GetSpawnScreamClip();
+        AudioClip clip = enemyData.spawnScreamClip;
 
-        if (clip == null)
-            return;
+        if (clip == null) return;
 
         StopNormalSounds();
 
@@ -168,10 +136,9 @@ public class EnemyAudio : MonoBehaviour
 
     public void PlayHitStun()
     {
-        AudioClip clip = enemyData.GetHitStunClip();
+        AudioClip clip = enemyData.hitStunClip;
 
-        if (clip == null)
-            return;
+        if (clip == null) return;
 
         StopNormalSounds();
 
@@ -191,10 +158,9 @@ public class EnemyAudio : MonoBehaviour
     {
         StopNormalSounds();
 
-        AudioClip clip = enemyData.GetDeathClip();
+        AudioClip clip = enemyData.deathClip;
 
-        if (clip == null)
-            return;
+        if (clip == null) return;
 
         effectsSource.PlayOneShot(clip);
     }

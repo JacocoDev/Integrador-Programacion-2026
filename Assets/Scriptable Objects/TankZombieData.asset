@@ -12,20 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e4b00614f507c24fb0e25fa359a99dd, type: 3}
   m_Name: TankZombieData
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: Tank Zombie
-  enemyColor: {r: 0.663808, g: 0.07776697, b: 0.07776697, a: 1}
+  enemyName: Tank
   modelPrefab: {fileID: 4933832995186945707, guid: 2d4eca2e95cb1a14894ec413592d9790, type: 3}
   health: 2
   scorePoints: 7
   hasSpawnScream: 1
   hasHitStun: 1
   easyValues:
-    movementSpeed: 0.75
+    movementSpeed: 0.8
     attackCooldown: 2
     spawnPreparationDuration: 3
     hitStunDuration: 1
   hardValues:
-    movementSpeed: 2
+    movementSpeed: 1.8
     attackCooldown: 1.5
     spawnPreparationDuration: 2
     hitStunDuration: 0.5

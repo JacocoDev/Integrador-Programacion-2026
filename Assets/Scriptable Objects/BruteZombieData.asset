@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e4b00614f507c24fb0e25fa359a99dd, type: 3}
   m_Name: BruteZombieData
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: Brute Zombie
-  enemyColor: {r: 0.58970845, g: 0.48412204, b: 0.20017724, a: 1}
+  enemyName: Brute
   modelPrefab: {fileID: 9090370880096244481, guid: 2917b4477f36fdf4d9c7d600fb895cab, type: 3}
   health: 2
   scorePoints: 3
@@ -25,7 +24,7 @@ MonoBehaviour:
     spawnPreparationDuration: 0
     hitStunDuration: 1
   hardValues:
-    movementSpeed: 1.25
+    movementSpeed: 1
     attackCooldown: 1.5
     spawnPreparationDuration: 0
     hitStunDuration: 0.5

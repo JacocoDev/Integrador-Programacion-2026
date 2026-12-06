@@ -1,54 +1,29 @@
-
+using System.Collections.Generic;
 using UnityEngine;
 
 public class SceneTransitionTarget : MonoBehaviour
 {
-    [SerializeField] private Transform rotationTarget;
+    [Header("References")]
+    public Camera sceneCamera;
 
     [Header("Optional: Player Input")]
-    [SerializeField] private Behaviour[] behavioursToDisableDuringTransition = new Behaviour[0];
-
-    private Camera transitionCamera;
-
-    public Transform RotationTarget
-    {
-        get { return rotationTarget; }
-    }
-
-    public Camera TransitionCamera
-    {
-        get { return transitionCamera; }
-    }
+    [SerializeField] private List<Behaviour> behavioursToDisableDuringTransition = new();
 
     private void Awake()
     {
-        transitionCamera = rotationTarget.GetComponent<Camera>();
+        SceneTransitionManager sceneTransitionManager = GameObject.Find("Environment").GetComponent<SceneTransitionManager>();
 
-        if (transitionCamera == null)
+        if (sceneTransitionManager.isTransitioning)
         {
-            transitionCamera = rotationTarget.GetComponentInChildren<Camera>(true);
-        }
-
-        if (SceneTransitionManager.Instance != null
-            && SceneTransitionManager.Instance.IsTransitioning)
-        {
-            transitionCamera.enabled = false;
+            sceneCamera.enabled = false;
         }
     }
 
     public void SetTransitionActive(bool active)
     {
-        if (behavioursToDisableDuringTransition == null)
+        for (int i = 0; i < behavioursToDisableDuringTransition.Count; i++)
         {
-            return;
-        }
-
-        for (int i = 0; i < behavioursToDisableDuringTransition.Length; i++)
-        {
-            if (behavioursToDisableDuringTransition[i] != null)
-            {
-                behavioursToDisableDuringTransition[i].enabled = !active;
-            }
+            behavioursToDisableDuringTransition[i].enabled = !active;
         }
     }
 }

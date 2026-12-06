@@ -6,23 +6,20 @@ public class SectorSystem : MonoBehaviour
     [SerializeField] private Transform player;
 
     [Header("Sector Configuration")]
-    [SerializeField] private int sectorCount = 4;
+    [HideInInspector] public int sectorCount = 4;
     [SerializeField] private float sectorRadius = 12f;
 
-    [Header("Sector Colors")]
-    [SerializeField] private Color evenSectorColor = new(0.6f, 0.6f, 0.6f);
-    [SerializeField] private Color oddSectorColor = new(0.5f, 0.5f, 0.5f);
-
     [Header("Feedback")]
-    [SerializeField] private Color aimedColor = Color.yellow;
-    [SerializeField] private Color shotColor = Color.red;
+    [SerializeField] private Color aimedColor;
+    [SerializeField] private Color shotColor;
     [SerializeField] private float shotFlashDuration = 0.15f;
 
-    private GameObject[] sectorObjects;
-    private Renderer[] sectorRenderers;
-    private Color[] originalColors;
+    [HideInInspector] public int currentSector = -1;
+    [HideInInspector] public Transform[] sectorTransforms;
 
-    private int currentSector = -1;
+    private MeshRenderer[] sectorRenderers;
+    private Material[] sectorMaterials;
+
     private int lastShotSector = -1;
 
     private float shotFlashTimer;
@@ -31,10 +28,6 @@ public class SectorSystem : MonoBehaviour
     private void Awake()
     {
         sectorCount = GameSettings.sectorCount;
-
-        if (sectorCount < 1)
-            sectorCount = 1;
-
         initialPlayerRotationY = player.eulerAngles.y;
 
         CreateSectors();
@@ -49,9 +42,9 @@ public class SectorSystem : MonoBehaviour
 
     private void CreateSectors()
     {
-        sectorObjects = new GameObject[sectorCount];
-        sectorRenderers = new Renderer[sectorCount];
-        originalColors = new Color[sectorCount];
+        sectorTransforms = new Transform[sectorCount];
+        sectorRenderers = new MeshRenderer[sectorCount];
+        sectorMaterials = new Material[sectorCount];
 
         float anglePerSector = 360f / sectorCount;
 
@@ -61,9 +54,7 @@ public class SectorSystem : MonoBehaviour
 
             sector.transform.SetParent(transform);
             sector.transform.localPosition = Vector3.zero;
-
-            float sectorStartAngle = -anglePerSector / 2f + i * anglePerSector;
-            sector.transform.localRotation = Quaternion.Euler(0f, sectorStartAngle, 0f);
+            sector.transform.localRotation = Quaternion.Euler(0f, -anglePerSector / 2f + i * anglePerSector, 0f);
 
             MeshFilter meshFilter = sector.AddComponent<MeshFilter>();
             MeshRenderer meshRenderer = sector.AddComponent<MeshRenderer>();
@@ -71,23 +62,15 @@ public class SectorSystem : MonoBehaviour
             meshFilter.mesh = CreateSectorMesh(anglePerSector);
 
             Material material = new(Shader.Find("Universal Render Pipeline/Lit"));
-            Color sectorColor = GetSectorColor(i);
+            material.color = aimedColor;
 
-            material.color = sectorColor;
             meshRenderer.material = material;
+            meshRenderer.enabled = false;
 
-            sectorObjects[i] = sector;
+            sectorTransforms[i] = sector.transform;
             sectorRenderers[i] = meshRenderer;
-            originalColors[i] = sectorColor;
+            sectorMaterials[i] = material;
         }
-    }
-
-    private Color GetSectorColor(int sectorIndex)
-    {
-        if (sectorIndex % 2 == 0)
-            return evenSectorColor;
-
-        return oddSectorColor;
     }
 
     private Mesh CreateSectorMesh(float angle)
@@ -97,8 +80,6 @@ public class SectorSystem : MonoBehaviour
         int segments = 20;
         Vector3[] vertices = new Vector3[segments + 2];
         int[] triangles = new int[segments * 3];
-
-        vertices[0] = Vector3.zero;
 
         for (int i = 0; i <= segments; i++)
         {
@@ -125,34 +106,30 @@ public class SectorSystem : MonoBehaviour
     private Vector3 GetPointOnCircle(float angle)
     {
         float radians = angle * Mathf.Deg2Rad;
-        float x = Mathf.Sin(radians) * sectorRadius;
-        float z = Mathf.Cos(radians) * sectorRadius;
 
-        return new Vector3(x, 0f, z);
+        return new Vector3(
+            Mathf.Sin(radians) * sectorRadius,
+            0f,
+            Mathf.Cos(radians) * sectorRadius
+        );
     }
 
     private void UpdateCurrentSector()
     {
-        float currentPlayerRotationY = player.eulerAngles.y;
-        float relativeAngle = Mathf.DeltaAngle(initialPlayerRotationY, currentPlayerRotationY);
+        float relativeAngle = Mathf.DeltaAngle(initialPlayerRotationY, player.eulerAngles.y);
         float sectorAngle = 360f / sectorCount;
         float adjustedAngle = Mathf.Repeat(relativeAngle + sectorAngle / 2f, 360f);
 
         currentSector = Mathf.FloorToInt(adjustedAngle / sectorAngle);
-
-        if (currentSector >= sectorCount)
-            currentSector = sectorCount - 1;
     }
 
     private void UpdateShotFlash()
     {
-        if (shotFlashTimer <= 0f)
-            return;
+        if (shotFlashTimer <= 0f) return;
 
         shotFlashTimer -= Time.deltaTime;
 
-        if (shotFlashTimer > 0f)
-            return;
+        if (shotFlashTimer > 0f) return;
 
         lastShotSector = -1;
     }
@@ -163,43 +140,28 @@ public class SectorSystem : MonoBehaviour
         {
             if (i == lastShotSector)
             {
-                sectorRenderers[i].material.color = shotColor;
-                continue;
+                sectorMaterials[i].color = shotColor;
+                sectorRenderers[i].enabled = true;
             }
-
-            if (i == currentSector)
+            else if (i == currentSector)
             {
-                sectorRenderers[i].material.color = aimedColor;
-                continue;
+                sectorMaterials[i].color = aimedColor;
+                sectorRenderers[i].enabled = true;
             }
-
-            sectorRenderers[i].material.color = originalColors[i];
+            else
+            {
+                sectorRenderers[i].enabled = false;
+            }
         }
     }
 
     public int ShootCurrentSector()
     {
-        if (currentSector < 0)
-            return -1;
+        if (currentSector < 0) return -1;
 
         lastShotSector = currentSector;
         shotFlashTimer = shotFlashDuration;
 
         return currentSector;
-    }
-
-    public int GetCurrentSector()
-    {
-        return currentSector;
-    }
-
-    public int GetSectorCount()
-    {
-        return sectorCount;
-    }
-
-    public Transform GetSectorTransform(int sectorIndex)
-    {
-        return sectorObjects[sectorIndex].transform;
     }
 }

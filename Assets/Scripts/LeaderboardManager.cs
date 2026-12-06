@@ -1,3 +1,4 @@
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -21,17 +22,16 @@ public class LeaderboardData
 
 public class LeaderboardManager : MonoBehaviour
 {
-    [Header("Leaderboard Configuration")]
-    [SerializeField] private int maxDisplayedEntries = 25;
+    [Header("Pending Result")]
+    public static bool hasPendingResult;
+    public static int pendingScore;
+    public static bool pendingIsHardDifficulty;
+    public static int pendingSectorCount;
+    public static string pendingDate;
+    public static string pendingSummary;
 
     private LeaderboardData leaderboardData = new();
     private string filePath;
-
-    private static bool hasPendingResult;
-    private static int pendingScore;
-    private static bool pendingIsHardDifficulty;
-    private static int pendingSectorCount;
-    private static string pendingDate;
 
     private void Awake()
     {
@@ -43,7 +43,7 @@ public class LeaderboardManager : MonoBehaviour
     {
         if (!File.Exists(filePath))
         {
-            leaderboardData = new LeaderboardData();
+            leaderboardData = new();
             return;
         }
 
@@ -51,10 +51,14 @@ public class LeaderboardManager : MonoBehaviour
         leaderboardData = JsonUtility.FromJson<LeaderboardData>(json);
 
         if (leaderboardData == null)
-            leaderboardData = new LeaderboardData();
+        {
+            leaderboardData = new();
+        }
 
         if (leaderboardData.entries == null)
-            leaderboardData.entries = new List<LeaderboardEntry>();
+        {
+            leaderboardData.entries = new();
+        }
     }
 
     private void SaveLeaderboard()
@@ -65,13 +69,14 @@ public class LeaderboardManager : MonoBehaviour
 
     public void AddEntry(string playerName)
     {
-        LeaderboardEntry entry = new();
-
-        entry.playerName = playerName;
-        entry.score = pendingScore;
-        entry.isHardDifficulty = pendingIsHardDifficulty;
-        entry.sectorCount = pendingSectorCount;
-        entry.date = pendingDate;
+        LeaderboardEntry entry = new()
+        {
+            playerName = playerName,
+            score = pendingScore,
+            isHardDifficulty = pendingIsHardDifficulty,
+            sectorCount = pendingSectorCount,
+            date = pendingDate
+        };
 
         leaderboardData.entries.Add(entry);
 
@@ -97,11 +102,10 @@ public class LeaderboardManager : MonoBehaviour
                     continue;
                 }
 
-                if (secondEntry.score != firstEntry.score)
-                    continue;
+                if (secondEntry.score != firstEntry.score) continue;
 
-                DateTime firstDate = DateTime.ParseExact(firstEntry.date, "dd/MM/yyyy HH:mm", null);
-                DateTime secondDate = DateTime.ParseExact(secondEntry.date, "dd/MM/yyyy HH:mm", null);
+                DateTime firstDate = DateTime.Parse(firstEntry.date);
+                DateTime secondDate = DateTime.Parse(secondEntry.date);
 
                 if (secondDate < firstDate)
                 {
@@ -112,26 +116,18 @@ public class LeaderboardManager : MonoBehaviour
         }
     }
 
-    public List<LeaderboardEntry> GetEntries(int sectorCount, string searchText)
+    public List<LeaderboardEntry> GetEntries(string searchText)
     {
         List<LeaderboardEntry> filteredEntries = new();
-
         string normalizedSearch = searchText.ToLower();
 
         for (int i = 0; i < leaderboardData.entries.Count; i++)
         {
             LeaderboardEntry entry = leaderboardData.entries[i];
 
-            if (entry.sectorCount != sectorCount)
-                continue;
-
-            if (!entry.playerName.ToLower().Contains(normalizedSearch))
-                continue;
+            if (!MatchesSearch(entry, normalizedSearch)) continue;
 
             filteredEntries.Add(entry);
-
-            if (filteredEntries.Count >= maxDisplayedEntries)
-                break;
         }
 
         return filteredEntries;
@@ -144,31 +140,17 @@ public class LeaderboardManager : MonoBehaviour
         for (int i = 0; i < leaderboardData.entries.Count; i++)
         {
             if (leaderboardData.entries[i].sectorCount == sectorCount)
+            {
                 count++;
+            }
         }
 
         return count;
     }
 
-    public int GetSearchResultCount(int sectorCount, string searchText)
+    private bool MatchesSearch(LeaderboardEntry entry, string normalizedSearch)
     {
-        int count = 0;
-        string normalizedSearch = searchText.ToLower();
-
-        for (int i = 0; i < leaderboardData.entries.Count; i++)
-        {
-            LeaderboardEntry entry = leaderboardData.entries[i];
-
-            if (entry.sectorCount != sectorCount)
-                continue;
-
-            if (!entry.playerName.ToLower().Contains(normalizedSearch))
-                continue;
-
-            count++;
-        }
-
-        return count;
+        return entry.playerName.ToLower().Contains(normalizedSearch);
     }
 
     public int GetEntryPosition(LeaderboardEntry targetEntry, int sectorCount)
@@ -179,50 +161,28 @@ public class LeaderboardManager : MonoBehaviour
         {
             LeaderboardEntry entry = leaderboardData.entries[i];
 
-            if (entry.sectorCount != sectorCount)
-                continue;
+            if (entry.sectorCount != sectorCount) continue;
+            if (entry.score <= targetEntry.score) break;
 
-            if (entry.score > targetEntry.score)
-            {
-                position++;
-                continue;
-            }
-
-            if (entry.score == targetEntry.score)
-                break;
-
-            break;
+            position++;
         }
 
         return position;
     }
 
-    public bool HasPendingResult()
-    {
-        return hasPendingResult;
-    }
-
-    public int GetPendingScore()
-    {
-        return pendingScore;
-    }
-
-    public bool GetPendingDifficulty()
-    {
-        return pendingIsHardDifficulty;
-    }
-
-    public int GetPendingSectorCount()
-    {
-        return pendingSectorCount;
-    }
-
-    public static void SetPendingResult(int score, bool isHardDifficulty, int sectorCount, string date)
+    public static void SetPendingResult(
+        int score,
+        bool isHardDifficulty,
+        int sectorCount,
+        string date,
+        string summary
+    )
     {
         pendingScore = score;
         pendingIsHardDifficulty = isHardDifficulty;
         pendingSectorCount = sectorCount;
         pendingDate = date;
+        pendingSummary = summary;
         hasPendingResult = true;
     }
 }

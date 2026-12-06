@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class Enemy : MonoBehaviour
@@ -16,37 +15,30 @@ public class Enemy : MonoBehaviour
     [SerializeField] private EnemyAnimation enemyAnimation;
     [SerializeField] private EnemyAudio enemyAudio;
 
-    private Transform player;
+    [HideInInspector] public EnemyData enemyData;
+    [HideInInspector] public int currentHealth;
+    [HideInInspector] public EnemyState currentState;
+    [HideInInspector] public bool readyToBeDestroyed;
+
+    [HideInInspector] public Transform player;
     private PlayerHealth playerHealth;
     private GameManager gameManager;
-    private EnemyData enemyData;
 
     private GameObject modelInstance;
-
-    private EnemyState currentState;
-
-    private int currentHealth;
 
     private float attackCooldownTimer;
     private float stateTimer;
 
-    private bool readyToBeDestroyed;
-
     private float attackDistance = 2f;
 
-    public void Initialize(
-        Transform targetPlayer,
-        PlayerHealth targetPlayerHealth,
-        GameManager targetGameManager,
-        EnemyData targetEnemyData
-    )
+    public void Initialize(Transform targetPlayer, PlayerHealth targetPlayerHealth, GameManager targetGameManager, EnemyData targetEnemyData)
     {
         player = targetPlayer;
         playerHealth = targetPlayerHealth;
         gameManager = targetGameManager;
         enemyData = targetEnemyData;
 
-        currentHealth = enemyData.GetHealth();
+        currentHealth = enemyData.health;
         currentState = EnemyState.Moving;
 
         attackCooldownTimer = 0f;
@@ -58,10 +50,10 @@ public class Enemy : MonoBehaviour
         enemyAnimation.Initialize(this);
         enemyAudio.Initialize(this, enemyData);
 
-        if (enemyData.HasSpawnScream())
+        if (enemyData.hasSpawnScream)
         {
             currentState = EnemyState.Preparing;
-            stateTimer = enemyData.GetSpawnPreparationDuration();
+            stateTimer = enemyData.GetDifficultyValues().spawnPreparationDuration;
             enemyAudio.PlaySpawnScream();
         }
     }
@@ -75,12 +67,7 @@ public class Enemy : MonoBehaviour
             renderers[i].enabled = false;
         }
 
-        GameObject modelPrefab = enemyData.GetModelPrefab();
-
-        modelInstance = Instantiate(
-            modelPrefab,
-            transform
-        );
+        modelInstance = Instantiate(enemyData.modelPrefab, transform);
 
         modelInstance.transform.localPosition = Vector3.zero;
         modelInstance.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
@@ -88,11 +75,8 @@ public class Enemy : MonoBehaviour
 
     private void Update()
     {
-        if (!gameManager.IsGameActive())
-            return;
-
-        if (currentState == EnemyState.Dying)
-            return;
+        if (!gameManager.isGameActive) return;
+        if (currentState == EnemyState.Dying) return;
 
         if (currentState == EnemyState.Preparing)
         {
@@ -108,8 +92,7 @@ public class Enemy : MonoBehaviour
 
         UpdateAttackCooldown();
 
-        if (currentState == EnemyState.Attacking)
-            return;
+        if (currentState == EnemyState.Attacking) return;
 
         MoveTowardsPlayer();
         TryAttack();
@@ -119,8 +102,7 @@ public class Enemy : MonoBehaviour
     {
         stateTimer -= Time.deltaTime;
 
-        if (stateTimer > 0f)
-            return;
+        if (stateTimer > 0f) return;
 
         currentState = EnemyState.Moving;
     }
@@ -129,16 +111,14 @@ public class Enemy : MonoBehaviour
     {
         stateTimer -= Time.deltaTime;
 
-        if (stateTimer > 0f)
-            return;
+        if (stateTimer > 0f) return;
 
         currentState = EnemyState.Moving;
     }
 
     private void UpdateAttackCooldown()
     {
-        if (attackCooldownTimer <= 0f)
-            return;
+        if (attackCooldownTimer <= 0f) return;
 
         attackCooldownTimer -= Time.deltaTime;
     }
@@ -155,13 +135,9 @@ public class Enemy : MonoBehaviour
             transform.rotation = Quaternion.LookRotation(direction);
         }
 
-        if (distance <= attackDistance)
-            return;
+        if (distance <= attackDistance) return;
 
-        transform.position +=
-            direction.normalized *
-            enemyData.GetMovementSpeed() *
-            Time.deltaTime;
+        transform.position += direction.normalized * enemyData.GetDifficultyValues().movementSpeed * Time.deltaTime;
     }
 
     private void TryAttack()
@@ -171,20 +147,16 @@ public class Enemy : MonoBehaviour
 
         float distance = direction.magnitude;
 
-        if (distance > attackDistance)
-            return;
+        if (distance > attackDistance) return;
+        if (attackCooldownTimer > 0f) return;
 
-        if (attackCooldownTimer > 0f)
-            return;
-
-        attackCooldownTimer = enemyData.GetAttackCooldown();
+        attackCooldownTimer = enemyData.GetDifficultyValues().attackCooldown;
         currentState = EnemyState.Attacking;
     }
 
     public bool TakeDamage()
     {
-        if (currentState == EnemyState.Dying)
-            return false;
+        if (currentState == EnemyState.Dying) return false;
 
         currentHealth--;
 
@@ -194,10 +166,10 @@ public class Enemy : MonoBehaviour
             return true;
         }
 
-        if (enemyData.HasHitStun())
+        if (enemyData.hasHitStun)
         {
             currentState = EnemyState.Stunned;
-            stateTimer = enemyData.GetHitStunDuration();
+            stateTimer = enemyData.GetDifficultyValues().hitStunDuration;
             enemyAudio.PlayHitStun();
         }
 
@@ -206,8 +178,7 @@ public class Enemy : MonoBehaviour
 
     public void FinishAttack()
     {
-        if (currentState != EnemyState.Attacking)
-            return;
+        if (currentState != EnemyState.Attacking) return;
 
         currentState = EnemyState.Moving;
     }
@@ -233,36 +204,6 @@ public class Enemy : MonoBehaviour
         readyToBeDestroyed = true;
     }
 
-    public bool IsAttacking()
-    {
-        return currentState == EnemyState.Attacking;
-    }
-
-    public bool IsDying()
-    {
-        return currentState == EnemyState.Dying;
-    }
-
-    public bool IsReadyToBeDestroyed()
-    {
-        return readyToBeDestroyed;
-    }
-
-    public EnemyData GetEnemyData()
-    {
-        return enemyData;
-    }
-
-    public Transform GetPlayer()
-    {
-        return player;
-    }
-
-    public int GetCurrentHealth()
-    {
-        return currentHealth;
-    }
-    
     public Transform GetModelTransform()
     {
         return modelInstance.transform;

@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class ShotgunAudio : MonoBehaviour
@@ -20,129 +19,84 @@ public class ShotgunAudio : MonoBehaviour
     private int previousErrorCount;
     private int previousRackRequiredErrorCount;
     private int previousRackCount;
-
     private int previousLoweringStartCount;
     private int previousRaisingStartCount;
     private int previousLoadShellCount;
 
-    private bool shellDropPending;
     private float shellDropTimer;
+    private bool shellDropPending;
 
     private void Start()
     {
-        previousShotCount = shotgun.GetShotCount();
-        previousErrorCount = shotgun.GetErrorCount();
-        previousRackRequiredErrorCount = shotgun.GetRackRequiredErrorCount();
-        previousRackCount = shotgun.GetRackCount();
-
-        previousLoweringStartCount = shotgun.GetLoweringStartCount();
-        previousRaisingStartCount = shotgun.GetRaisingStartCount();
-        previousLoadShellCount = shotgun.GetLoadShellCount();
-
-        shellDropPending = false;
-        shellDropTimer = 0f;
+        previousShotCount = shotgun.shotCount;
+        previousErrorCount = shotgun.errorCount;
+        previousRackRequiredErrorCount = shotgun.rackRequiredErrorCount;
+        previousRackCount = shotgun.rackCount;
+        previousLoweringStartCount = shotgun.loweringStartCount;
+        previousRaisingStartCount = shotgun.raisingStartCount;
+        previousLoadShellCount = shotgun.loadShellCount;
     }
 
     private void Update()
     {
         UpdateShootingSounds();
         UpdateErrorSounds();
-        UpdateReloadSound();
+        UpdateReloadSounds();
         UpdateRackingSound();
         UpdateShellDropSound();
     }
 
     private void UpdateShootingSounds()
     {
-        int currentShotCount = shotgun.GetShotCount();
+        if (shotgun.shotCount > previousShotCount) audioSource.PlayOneShot(shootClip);
 
-        if (currentShotCount > previousShotCount)
-        {
-            audioSource.PlayOneShot(shootClip);
-        }
-
-        previousShotCount = currentShotCount;
+        previousShotCount = shotgun.shotCount;
     }
 
     private void UpdateErrorSounds()
     {
-        int currentErrorCount = shotgun.GetErrorCount();
+        if (shotgun.errorCount > previousErrorCount) audioSource.PlayOneShot(errorClip);
+        if (shotgun.rackRequiredErrorCount > previousRackRequiredErrorCount) audioSource.PlayOneShot(unrackedShootClip);
 
-        if (currentErrorCount > previousErrorCount)
-        {
-            audioSource.PlayOneShot(errorClip);
-        }
-
-        previousErrorCount = currentErrorCount;
-
-        int currentRackRequiredErrorCount = shotgun.GetRackRequiredErrorCount();
-
-        if (currentRackRequiredErrorCount > previousRackRequiredErrorCount)
-        {
-            audioSource.PlayOneShot(unrackedShootClip);
-        }
-
-        previousRackRequiredErrorCount = currentRackRequiredErrorCount;
+        previousErrorCount = shotgun.errorCount;
+        previousRackRequiredErrorCount = shotgun.rackRequiredErrorCount;
     }
 
-    private void UpdateReloadSound()
+    private void UpdateReloadSounds()
     {
-        int currentLoweringStartCount = shotgun.GetLoweringStartCount();
-
-        if (currentLoweringStartCount > previousLoweringStartCount)
+        if (shotgun.loweringStartCount > previousLoweringStartCount || shotgun.raisingStartCount > previousRaisingStartCount)
         {
             audioSource.PlayOneShot(raiseLowerClip);
         }
 
-        previousLoweringStartCount = currentLoweringStartCount;
+        if (shotgun.loadShellCount > previousLoadShellCount) audioSource.PlayOneShot(loadShellClip);
 
-        int currentRaisingStartCount = shotgun.GetRaisingStartCount();
-
-        if (currentRaisingStartCount > previousRaisingStartCount)
-        {
-            audioSource.PlayOneShot(raiseLowerClip);
-        }
-
-        previousRaisingStartCount = currentRaisingStartCount;
-
-        int currentLoadShellCount = shotgun.GetLoadShellCount();
-
-        if (currentLoadShellCount > previousLoadShellCount)
-        {
-            audioSource.PlayOneShot(loadShellClip);
-        }
-
-        previousLoadShellCount = currentLoadShellCount;
+        previousLoweringStartCount = shotgun.loweringStartCount;
+        previousRaisingStartCount = shotgun.raisingStartCount;
+        previousLoadShellCount = shotgun.loadShellCount;
     }
 
     private void UpdateRackingSound()
     {
-        int currentRackCount = shotgun.GetRackCount();
-
-        if (currentRackCount > previousRackCount)
+        if (shotgun.rackCount > previousRackCount)
         {
             audioSource.PlayOneShot(rackingClip);
-
             shellDropPending = true;
             shellDropTimer = rackingClip.length;
         }
 
-        previousRackCount = currentRackCount;
+        previousRackCount = shotgun.rackCount;
     }
 
     private void UpdateShellDropSound()
     {
-        if (shellDropPending == false)
-        {
-            return;
-        }
+        if (!shellDropPending) return;
 
         shellDropTimer -= Time.deltaTime;
 
-        if (shellDropTimer <= 0f)
-        {
-            audioSource.PlayOneShot(shellDropClip);
-            shellDropPending = false;
-        }
+        if (shellDropTimer > 0f) return;
+
+        audioSource.PlayOneShot(shellDropClip);
+        shellDropPending = false;
     }
 }
